@@ -57,6 +57,24 @@ def studio_hook(handler):
     return _studio_module.handle(handler)
 
 
+DJ_API = ROOT.parent / 'dj' / 'api' / 'dj_api.py'
+_dj_module = None
+
+
+def dj_hook(handler):
+    """Private /dj area, present only on machines that have the dj folder next to this checkout."""
+    global _dj_module
+    if not DJ_API.is_file():
+        return False
+    if _dj_module is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('morrow_dj_api', DJ_API)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _dj_module = module
+    return _dj_module.handle(handler)
+
+
 BOARDS = ("hirist", "instahyre", "cutshort", "wellfound")
 BOT_IDS = ("naukri", *BOARDS, "startups", "external", "profile", "linkedin", "linkedin_profile", "cold_email", "resume", "learn", "brief", "research", 'company_research', 'company_outreach', *(board + '_profile' for board in BOARDS))
 
@@ -529,6 +547,8 @@ class DashboardHandler(server.Handler):
         url = urlsplit(self.path)
         if (url.path == '/studio' or url.path.startswith('/studio/')) and studio_hook(self):
             return
+        if (url.path == '/dj' or url.path.startswith('/dj/')) and dj_hook(self):
+            return
         if self.account_request():
             return
         if not self.host_ok():
@@ -693,6 +713,8 @@ class DashboardHandler(server.Handler):
     def do_POST(self):
         path = urlsplit(self.path).path
         if path.startswith('/studio/') and studio_hook(self):
+            return
+        if path.startswith('/dj/') and dj_hook(self):
             return
         if self.account_request():
             return
