@@ -75,6 +75,24 @@ def dj_hook(handler):
     return _dj_module.handle(handler)
 
 
+FREELANCE_API = ROOT.parent / 'freelance' / 'api' / 'freelance_api.py'
+_freelance_module = None
+
+
+def freelance_hook(handler):
+    """Private /freelance desk, present only on machines that have the freelance folder next to this checkout."""
+    global _freelance_module
+    if not FREELANCE_API.is_file():
+        return False
+    if _freelance_module is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('morrow_freelance_api', FREELANCE_API)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _freelance_module = module
+    return _freelance_module.handle(handler)
+
+
 BOARDS = ("hirist", "instahyre", "cutshort", "wellfound")
 BOT_IDS = ("naukri", *BOARDS, "startups", "external", "profile", "linkedin", "linkedin_profile", "cold_email", "resume", "learn", "brief", "research", 'company_research', 'company_outreach', *(board + '_profile' for board in BOARDS))
 
@@ -549,6 +567,8 @@ class DashboardHandler(server.Handler):
             return
         if (url.path == '/dj' or url.path.startswith('/dj/')) and dj_hook(self):
             return
+        if (url.path == '/freelance' or url.path.startswith('/freelance/')) and freelance_hook(self):
+            return
         if self.account_request():
             return
         if not self.host_ok():
@@ -715,6 +735,8 @@ class DashboardHandler(server.Handler):
         if path.startswith('/studio/') and studio_hook(self):
             return
         if path.startswith('/dj/') and dj_hook(self):
+            return
+        if path.startswith('/freelance/') and freelance_hook(self):
             return
         if self.account_request():
             return
