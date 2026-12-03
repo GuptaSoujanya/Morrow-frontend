@@ -21,7 +21,12 @@ test('resume-first onboarding extracts editable details, persists review, and re
   const failed = await (await request.get('/api/local-setup')).json();
   expect(failed.profile).toEqual({});
   expect(failed.profile_draft.email).toBe('candidate@example.com');
+  await page.getByLabel('AI assistant', { exact: true }).selectOption({ label: 'OpenAI Codex' });
+  await page.getByText('Installed on this computer · Sign-in help', { exact: true }).click();
+  await expect(page.getByText('codex login', { exact: true })).toBeVisible();
+  const retry = page.waitForRequest('**/api/local-setup/extract');
   await page.getByRole('button', { name: 'Read resume again', exact: true }).click();
+  expect((await retry).postDataJSON().provider).toBe('codex');
   await expect(page.getByRole('heading', { name: '02 · Review your details' })).toBeVisible();
   await expect(page.getByLabel('Full name *', { exact: true })).toHaveValue('Example Candidate');
   await expect(page.getByLabel('Contact email *', { exact: true })).toHaveValue('candidate@example.com');
@@ -40,6 +45,7 @@ test('resume-first onboarding extracts editable details, persists review, and re
   await page.getByRole('button', { name: 'Confirm details & continue' }).click();
   await expect(page.getByRole('heading', { name: '03 · What would you like next?' })).toBeVisible();
   await expect(page.getByLabel('Target roles *', { exact: true })).toHaveValue('Software Engineer, Backend Engineer');
+  await expect(page.getByText(/Next, OpenAI Codex uses your reviewed profile/)).toBeVisible();
   await expect(page.getByLabel('Preferred work locations', { exact: true })).toHaveValue('Pune');
   await page.reload();
   await expect(page.getByRole('heading', { name: '03 · What would you like next?' })).toBeVisible();
@@ -62,7 +68,7 @@ test('resume-first onboarding extracts editable details, persists review, and re
   await expect(page.getByRole('heading', { name: 'You’re ready. Make your next move.' })).toBeVisible();
   const status = await (await request.get('/api/local-setup')).json();
   expect(status.complete).toBe(true);
-  expect(status.provider).toBe('kiro');
+  expect(status.provider).toBe('codex');
   expect(status.profile.full_name).toBe('Reviewed Candidate');
   expect(status.profile.skills).toEqual(['Python', 'SQL']);
   expect(status.profile.titles).toEqual(['Backend Engineer']);
