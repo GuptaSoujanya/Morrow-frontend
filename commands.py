@@ -36,7 +36,7 @@ def naukri_command(o, save=False):
         if value is not None: args += ['--'+key.replace('_','-'),value]
     llm=server._text(o,'llm_backend')
     if llm:
-        if llm not in ('claude-cli','kiro-cli','anthropic','none'): raise ValueError('Choose a supported scoring provider.')
+        if llm not in ('claude-cli','kiro-cli','codex-cli','anthropic','none'): raise ValueError('Choose a supported scoring provider.')
         args += ['--llm-backend',llm]
     return state.Command(base.label,(*base.argv,*args))
 
