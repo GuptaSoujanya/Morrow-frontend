@@ -36,7 +36,7 @@ def naukri_command(o, save=False):
         if value is not None: args += ['--'+key.replace('_','-'),value]
     llm=server._text(o,'llm_backend')
     if llm:
-        if llm not in ('claude-cli','kiro-cli','codex-cli','anthropic','none'): raise ValueError('Choose a supported scoring provider.')
+        if llm not in ('claude-cli','kiro-cli','codex-cli','grok-cli','anthropic','none'): raise ValueError('Choose a supported scoring provider.')
         args += ['--llm-backend',llm]
     return state.Command(base.label,(*base.argv,*args))
 
@@ -93,7 +93,7 @@ def pipeline_command(o, save=False):
         if server._on(o,key): args.append('--'+key.replace('_','-'))
     cli=server._text(o,'cli')
     if cli:
-        if cli not in ('both','claude','kiro'): raise ValueError('Choose Claude, Kiro, or both.')
+        if cli not in ('both','claude','kiro','grok'): raise ValueError('Choose a supported pipeline CLI.')
         args += ['--cli',cli]
     agents=number(o,'agents',1,8)
     if agents is not None: args += ['--agents',agents]

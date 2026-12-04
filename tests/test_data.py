@@ -98,13 +98,22 @@ def test_invalid_checkpoint_is_reported(tmp_path):
     path=tmp_path/'progress.json';path.write_text('[]')
     with pytest.raises(ValueError,match='could not be read'):data.read_json(path,{})
 
-def test_naukri_codex_scoring_command():
+@pytest.mark.parametrize('provider', ['codex', 'grok'])
+def test_naukri_cli_scoring_command(provider):
     options = {'dry_run': True}
     default = commands.naukri_command(options).argv
     assert '--llm-backend' not in default
-    assert commands.naukri_command({**options, 'llm_backend': 'codex-cli'}).argv == (*default, '--llm-backend', 'codex-cli')
+    backend = provider + '-cli'
+    assert commands.naukri_command({**options, 'llm_backend': backend}).argv == (*default, '--llm-backend', backend)
     with pytest.raises(ValueError, match='supported scoring provider'):
-        commands.naukri_command({**options, 'llm_backend': 'codex'})
+        commands.naukri_command({**options, 'llm_backend': provider})
+
+def test_grok_research_flow_uses_pipeline_cli_not_scoring_backend():
+    options = {'group': 'brief:papers', 'dry_run': True}
+    default = commands.pipeline_command(options).argv
+    assert commands.pipeline_command({**options, 'cli': 'grok'}).argv == (*default, '--cli', 'grok')
+    with pytest.raises(ValueError, match='supported pipeline CLI'):
+        commands.pipeline_command({**options, 'cli': 'grok-cli'})
 
 def test_extended_command_flags_reach_the_real_modules():
     cmd=commands.naukri_command({'dry_run':True,'min_score':'65.5','max_days_old':'7','llm_backend':'none','early_access_limit':'12'})
