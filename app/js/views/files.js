@@ -69,7 +69,7 @@ export function fileEditor(name, settings = false) {
     const rows = h('div', { class: 'settings-list' });
     const groups=['Search & matching','Accounts','AI & tools','Automation','All settings'];
     S.settingGroup ||= 'Search & matching';
-    const groupFor=key=>/PASSWORD|EMAIL|TOKEN|SECRET|CREDENTIAL|(?:^|_)KEY(?:_|$)/i.test(key)?'Accounts':/KEYWORDS|SCORE|LOCATION|EXPERIENCE|SALARY|JOB|SEARCH|TITLE/i.test(key)?'Search & matching':/LLM|CLAUDE|KIRO|MODEL|AI_|BACKEND|PROVIDER/i.test(key)?'AI & tools':'Automation';
+    const groupFor=key=>/PASSWORD|EMAIL|TOKEN|SECRET|CREDENTIAL|(?:^|_)KEY(?:_|$)/i.test(key)?'Accounts':/KEYWORDS|SCORE|LOCATION|EXPERIENCE|SALARY|JOB|SEARCH|TITLE/i.test(key)?'Search & matching':/LLM|CLAUDE|KIRO|CODEX|GROK|MODEL|AI_|BACKEND|PROVIDER/i.test(key)?'AI & tools':'Automation';
     lines.forEach((line, i) => {
       const match = line.match(/^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=)(.*)$/);
       if (!match) return;
