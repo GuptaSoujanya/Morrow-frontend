@@ -7,13 +7,18 @@ administration screens. Each person runs their own copy on their computer.
 ## Local open-source setup
 
 From the parent Morrow folder, run `bash setup.sh`. It installs this dashboard,
-configures Claude or Kiro, and opens `http://127.0.0.1:8100/#/onboarding`.
-Local onboarding starts with resume upload. Claude or Kiro extracts a draft of
+opens `http://127.0.0.1:8100/#/onboarding`, and guides you through local setup.
+Local onboarding starts with resume upload. Your selected assistant extracts a draft of
 your details and skills, then suggests target roles and work locations. Review
 and edit these before saving your profile and preparing `user/inputs/answers.txt`
 automatically in a background job. Drafts, the resume, and settings stay in the
 parent workspace; extraction and answer preparation send text to your assistant. No account
 API or Morrow login is needed. See the parent README for installation and privacy.
+
+With a Grok-capable parent runner, select **Grok CLI** during local onboarding.
+Sign in with `grok login` in your terminal; the dashboard checks for the executable,
+not for an active subscription. Flows uses `--cli grok` and Naukri scoring uses
+`--llm-backend grok-cli`. The **Claude & Kiro** flow option is unchanged.
 
 Run the isolated onboarding UI test with:
 
@@ -79,7 +84,7 @@ Account links open **My profile & files**; onboarding opens the local setup flow
 the account or payment APIs, and `/api/v1/*` is disabled on the dashboard.
 Profile files, browser sessions, and job history stay on this computer; the server
 continues listening only on `127.0.0.1`. This is a local beta distribution, not a
-shared hosted workspace. Connections to job platforms and your own Claude/Kiro
+shared hosted workspace. Connections to job platforms and your own AI CLI
 session are still needed to run the corresponding tools.
 
 ## Optional accounts mode
@@ -149,7 +154,7 @@ Docker Compose from `morrow-api/`; `morrow stop` does not stop those services.
 | Plus | ₹499 | Free + resume studio, research, learning |
 | Pro | ₹999 | Plus + automations, outreach, insights |
 
-Users bring their own **Claude or Kiro subscription**. These plans do not include AI
+Users bring their own **AI subscription**. These plans do not include AI
 subscriptions or credits. Choosing a provider saves a preference; it does not
 connect an AI session. Administrators can edit plan names, descriptions, module
 access, and the matching provider plan/price IDs. Individual automation runtimes are still
@@ -263,7 +268,7 @@ this build does not pair a hosted service with a separate remote runner.
   driver when automatic driver discovery is unavailable.
 - Install **Poppler** so `pdftotext` is on the Python service's `PATH`. Setup validates
   that the uploaded PDF has usable text before preparing runner inputs.
-- Install and sign in to your own **Claude or Kiro CLI** for AI-assisted workflows.
+- Install and sign in to your **selected AI CLI** for AI-assisted workflows.
   Finding the executable does not verify its subscription or authentication.
 - Uploaded PDFs can supply profile text and be attached unchanged by supported bots.
   LaTeX-based resume tailoring still requires a `.tex` source and its existing compiler
@@ -580,7 +585,7 @@ unchanged in the library. A resume change never resets or changes this syllabus.
 Automatic fetching defaults off and runs once per local date while the dashboard
 is running. It prepares the next unfinished course day plus papers, tech news,
 and GitHub discoveries. Failed or interrupted runs pause automatic retries until
-an explicit retry. This uses the configured Claude/Kiro CLI and its usage limits.
+an explicit retry. This uses the configured research CLI and its usage limits.
 The equivalent command is `venv/bin/python -m pipeline study`; it never selects
 profile updates, applications, or resume research. Existing full-pipeline runs
 still include the learning stage.
@@ -675,7 +680,7 @@ Unfinished daily lessons keep their reading and practice progress on the next da
 **Practice & exams** (`#/learning/practice`) creates three separate AI papers:
 DSA, daily learning, and research review. Daily papers contain three questions;
 weekly exam papers contain five questions per available category. Generation uses
-the configured Claude or Kiro CLI and saved source text, with tool use disabled.
+the configured AI CLI and saved source text, with tool use disabled.
 The CLI must be installed and signed in on this computer. Missing source material,
 invalid AI output, and connection failures are shown with recovery actions; no
 placeholder questions are presented as generated work.
