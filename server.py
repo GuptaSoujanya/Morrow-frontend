@@ -869,7 +869,7 @@ class DashboardServer(server.ControlServer):
             if not current.get('configured'):
                 if automatic:
                     return skipped
-                raise LookupError('Connect Claude CLI or Kiro CLI on this computer, then retry AI practice.')
+                raise LookupError('Install and sign in to your selected AI CLI on this computer, then retry AI practice.')
             if not target['needs_generation']:
                 return skipped
             command = state.py('AI daily practice' if mode == 'daily' else 'AI weekly exam',

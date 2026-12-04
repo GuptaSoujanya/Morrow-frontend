@@ -590,7 +590,7 @@ def generate(root, course, mode, *, today=None, ask=None):
                 continue
             try:
                 if ask is None and not provider:
-                    raise ValueError('No configured AI CLI is available. Install or sign in to Claude or Kiro, then retry.')
+                    raise ValueError('No configured AI CLI is available. Install and sign in to your selected CLI, then retry.')
                 prompt = _prompt(kind, mode, sources[kind], list(data['papers'].values()), data['answers'])
                 answer = ask(prompt) if ask else ai_cli.ask(prompt, cli=provider, timeout_s=AI_TIMEOUT, web=False)
                 generated = _generated(answer, 3 if mode == 'daily' else 5, sources[kind])

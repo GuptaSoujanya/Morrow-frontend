@@ -162,7 +162,7 @@ def status(root, snapshot=None, *, today=None):
     elif latest and latest['date'] == day and latest['status'] == 'completed':
         message = 'Your next course lesson and today’s discoveries have been prepared.'
     elif not configured:
-        message = 'Connect Claude CLI or Kiro CLI on this computer to fetch current learning material.'
+        message = 'Install and sign in to a supported research CLI on this computer to fetch current learning material.'
     elif automatic:
         message = 'Daily fetching is enabled while this dashboard is running. Unfinished lessons stay in your queue.'
     else:
@@ -192,7 +192,7 @@ def claim(root, *, automatic=False, snapshot=None, today=None):
     if not configured:
         if automatic:
             return None
-        raise LookupError('Connect Claude CLI or Kiro CLI on this computer, then retry learning preparation.')
+        raise LookupError('Install and sign in to a supported research CLI on this computer, then retry learning preparation.')
     day, now, result = _date(today), _now(), []
     def change(data):
         feed = _feed(data, create=True)
