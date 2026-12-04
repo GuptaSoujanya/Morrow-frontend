@@ -11,6 +11,7 @@ const assistants = {
   claude: { label: 'Claude Code', login: 'claude auth login' },
   kiro: { label: 'Kiro CLI', login: 'kiro-cli login' },
   codex: { label: 'OpenAI Codex', login: 'codex login', install: 'npm install -g @openai/codex' },
+  grok: { label: 'Grok CLI', login: 'grok login', install: 'curl -fsSL https://x.ai/cli/install.sh | bash' },
 };
 let disposePrevious;
 
@@ -101,7 +102,7 @@ export function renderLocalOnboarding() {
     selectedProvider ||= data.provider;
     const readiness = h('div', { class: 'local-ai-readiness' });
     const select = h('select', { class: 'input', onchange: event => { selectedProvider = event.target.value; showReadiness(); } },
-      ...Object.entries(assistants).map(([value, { label }]) => h('option', { value, text: label })));
+      ...Object.entries(assistants).filter(([id]) => Object.hasOwn(data.providers, id)).map(([value, { label }]) => h('option', { value, text: label })));
     select.value = selectedProvider;
     function showReadiness() {
       const installed = data.providers[selectedProvider];

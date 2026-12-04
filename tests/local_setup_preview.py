@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location('local_setup_preview_server', ROOT
 dashboard = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dashboard)
 real_which = local_setup.shutil.which
-local_setup.shutil.which = lambda name: '/synthetic/assistant' if name in ('claude', 'kiro-cli', 'codex') else real_which(name)
+local_setup.shutil.which = lambda name: '/synthetic/assistant' if name in ('claude', 'kiro-cli', 'codex', 'grok') else real_which(name)
 calls = {'extract': 0, 'answers': 0}
 
 
