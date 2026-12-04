@@ -232,7 +232,7 @@ export function renderPipeline(group = '') {
     field('Stages to run', selectInput('pipeline', 'group', choices([['', 'All stages'], ['profile', 'All profile updates'], ['apply', 'All applications'], ['brief', 'All daily briefing agents'], ['research', 'All research'], ...stageChoices]), '')),
     toggle('pipeline', 'dry_run', 'Practice run', 'Browser steps use dry-run mode. Learning and research can still use your AI CLI. Practice runs do not save checkpoint progress.'),
     h('details', { class: 'flow-advanced' }, h('summary', { text: 'Advanced settings' }),
-      field('AI CLI', selectInput('pipeline', 'cli', choices([['', 'Use configured CLI'], ['both', 'Claude & Kiro'], ['claude', 'Claude'], ['kiro', 'Kiro']]), '')),
+      field('AI CLI', selectInput('pipeline', 'cli', choices([['', 'Use configured CLI'], ['both', 'Claude & Kiro'], ['claude', 'Claude'], ['grok', 'Grok'], ['kiro', 'Kiro']]), '')),
       field('Research agents', textInput('pipeline', 'agents', { type: 'number', min: 1, max: 8, placeholder: 'Use configured count' })),
       field('Skip stages', selectInput('pipeline', 'skip', choices([['', 'Do not skip'], ['profile', 'Profile updates'], ['apply', 'Applications'], ['brief', 'Daily briefing'], ['research', 'Research'], ['learn', 'Learning']]), '')),
       field('Bots at once', textInput('pipeline', 'bots', { type: 'number', min: 1, max: 6, placeholder: 'One after another' })),

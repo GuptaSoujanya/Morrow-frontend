@@ -91,6 +91,7 @@ const test = base.extend({
       }
       const replies = {
         '/api/session': { mode: 'local', legacy_access: true, user: null },
+        '/api/local-setup': { needs_setup: false },
         '/api/meta': { files: {}, answer_modes: [], linkedin_modes: [] },
         '/api/status': { name: 'Synthetic workspace', greeting: 'Hello', date: DAY, date_long: '22 October 2026', run: idle,
           questions: [], facts: [], sites: [], study: { today: 1, read: 0, total: 0 }, report: { ready: false, days: [] } },
@@ -132,6 +133,21 @@ test('YC and startup applications have a clear stage label and an exact run sele
   await page.getByRole('option', { name: 'YC & startup applications', exact: true }).click();
   await expect(stages).toContainText('YC & startup applications');
   await expect.poll(() => fixture.previews.at(-1)?.options.group).toBe('apply:startups');
+  expect(fixture.runs).toEqual([]);
+});
+
+test('Grok selectors send the right provider IDs in previews without starting a run', async ({ page, fixture }) => {
+  await fixture.open();
+  await page.getByText('Advanced settings', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'AI CLI', exact: true }).click();
+  await page.getByRole('option', { name: 'Grok', exact: true }).click();
+  await expect.poll(() => fixture.previews.at(-1)?.options.cli).toBe('grok');
+
+  await page.goto('/#/naukri');
+  await page.getByText('Advanced matching options', { exact: true }).click();
+  await page.getByRole('combobox', { name: 'Scoring provider', exact: true }).click();
+  await page.getByRole('option', { name: 'grok-cli', exact: true }).click();
+  await expect.poll(() => fixture.previews.at(-1)?.options.llm_backend).toBe('grok-cli');
   expect(fixture.runs).toEqual([]);
 });
 
