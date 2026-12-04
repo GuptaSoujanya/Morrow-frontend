@@ -51,8 +51,11 @@ export function readableActivity(raw) {
   const naukriSignIn = /\bnaukri (?:is not connected|needs you to sign in again|needs a security check)\b|\b(?:reconnect|connect) naukri in connections\b/i.test(text)
     || (signInRequired && /\bnaukri\b/i.test(text));
   if (naukriSignIn) return {...event('attention', 'Naukri sign-in needed', naukriSignInDetail), recovery: 'sign-in', provider: 'naukri'};
-  if (signInRequired) return {...event('attention', 'Sign-in required.', 'Open this platform’s account connection, sign in, then try the run again.'), recovery: 'sign-in',
-    provider: text.match(/\b(google|gmail|linkedin|hirist|instahyre|cutshort|wellfound|kiro|claude)\b/i)?.[1].toLowerCase()};
+  if (signInRequired) {
+    const cli = text.match(/\b(kiro|claude|codex|grok)\b/i)?.[1].toLowerCase();
+    return {...event('attention', 'Sign-in required.', cli ? 'Sign in through your AI CLI on this computer, then try the run again.' : 'Open this platform’s account connection, sign in, then try the run again.'), recovery: 'sign-in',
+      provider: cli || text.match(/\b(google|gmail|linkedin|hirist|instahyre|cutshort|wellfound)\b/i)?.[1].toLowerCase()};
+  }
   if (/captcha|verification (?:required|challenge)|verify (?:that )?you are human/i.test(text)) return event('attention', 'The platform needs your help', 'Check the open Chrome window and Technical details for the next step. For a background run, finish verification in Connections after the run stops, then retry.');
   if (/waiting for you|click your answer|type your answer|unknown (?:radio|text) question/i.test(text)) return event('attention', 'Your input is needed', 'Review the question in Technical details and follow its instructions in the open Chrome window.');
   if (/quota (?:expired|exceeded)|daily (?:quota|limit).*(?:reached|exceeded)|rate limit|too many requests|\b429\b/i.test(text)) return event('attention', 'A usage limit was reached', 'Wait for the platform’s limit to reset before trying this step again.');

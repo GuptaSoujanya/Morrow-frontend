@@ -83,7 +83,7 @@ test('Naukri recovery uses explicit provider evidence or Naukri action metadata,
   const generic = readableActivity('Sign-in required.');
   for (const action of ['naukri', 'profile']) assert.equal(activityRecovery({action, status: 'failed'}, [generic]).provider, 'naukri', action);
   for (const action of ['pipeline', 'boards', 'linkedin', 'cold_email']) assert.equal(activityRecovery({action, status: 'failed'}, [generic]), null, action);
-  for (const provider of ['Google', 'Gmail', 'LinkedIn', 'Hirist', 'Instahyre', 'Cutshort', 'Wellfound', 'Kiro', 'Claude']) {
+  for (const provider of ['Google', 'Gmail', 'LinkedIn', 'Hirist', 'Instahyre', 'Cutshort', 'Wellfound', 'Kiro', 'Claude', 'Codex', 'Grok']) {
     const event = readableActivity(`${provider} session expired. Please sign in.`);
     assert.equal(activityRecovery({action: 'naukri', status: 'failed'}, [event]), null, provider);
   }

@@ -191,6 +191,7 @@ def test_last_error_survives_active_retry_and_success_resolution(tmp_path):
 @pytest.mark.parametrize("message,kind", [
     ("Site shows a captcha at sign-in", "human_check"), ("OTP required", "human_check"),
     ("Claude usage limit reached", "usage_limit"), ("kiro-cli authentication expired", "ai_auth"),
+    ("grok-cli login required", "ai_auth"), ("Grok quota exceeded", "usage_limit"),
     ("Site is signed out", "sign_in"), ("No such file: resume.pdf", "file"),
     ("Could not load settings: malformed YAML", "configuration"),
     ("Connection timed out", "connection"), ("exit 1", "failed"),
