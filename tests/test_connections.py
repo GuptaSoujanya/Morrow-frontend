@@ -125,7 +125,10 @@ def row(data, provider="google"):
 
 def test_status_is_read_only_and_does_not_start_browser(manager, monkeypatch):
     service, opened = manager
-    monkeypatch.setattr(service_module.shutil, 'which', lambda name: '/synthetic/grok' if name == 'grok' else None)
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(service_module, 'grok_cli', SimpleNamespace(executable=lambda: '/synthetic/verified'))
+    monkeypatch.setattr(service_module.shutil, 'which', lambda name: None)
     status = service.list(USER, True)
     assert status['runtime']['grok_installed'] and not status['runtime']['claude_installed']
     assert row(status)["state"] == "not_connected"
@@ -133,16 +136,16 @@ def test_status_is_read_only_and_does_not_start_browser(manager, monkeypatch):
     assert list(service.root.iterdir()) == []
 
 
-def test_grok_readiness_without_install_directory_on_path(manager, tmp_path, monkeypatch):
+def test_unverified_grok_is_not_ready_even_if_executable(manager, tmp_path, monkeypatch):
     service, opened = manager
     monkeypatch.setenv('HOME', str(tmp_path))
-    monkeypatch.setenv('PATH', str(tmp_path / 'empty-bin'))
+    monkeypatch.setenv('PATH', str(tmp_path / '.grok/bin'))
     binary = tmp_path / '.grok/bin/grok'
     binary.parent.mkdir(parents=True)
     binary.touch(mode=0o600)
     assert not service.list(USER, True)['runtime']['grok_installed']
     binary.chmod(0o700)
-    assert service.list(USER, True)['runtime']['grok_installed']
+    assert not service.list(USER, True)['runtime']['grok_installed']
     assert opened == []
 
 

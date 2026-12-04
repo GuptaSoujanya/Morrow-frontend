@@ -16,8 +16,9 @@ parent workspace; extraction and answer preparation send text to your assistant.
 API or Morrow login is needed. See the parent README for installation and privacy.
 
 With a Grok-capable parent runner, select **Grok CLI** during local onboarding.
-Sign in with `grok login` in your terminal; the dashboard checks for the executable,
-not for an active subscription. Flows uses `--cli grok` and Naukri scoring uses
+Run `bash setup.sh --provider grok` from the parent checkout for verified sign-in.
+Connections uses the parent’s executable check (Grok Build 1.0.100 on Apple Silicon macOS),
+not the presence of a command on `PATH`. This does not verify an active subscription. Flows uses `--cli grok` and Naukri scoring uses
 `--llm-backend grok-cli`. The **Claude & Kiro** flow option is unchanged.
 
 Run the isolated onboarding UI test with:
