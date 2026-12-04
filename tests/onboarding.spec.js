@@ -145,6 +145,54 @@ const test = base.extend({
   },
 });
 
+test('Grok installation is visible without treating it as an authenticated connection', async ({ page, fixture }) => {
+  fixture.connections.main.runtime.grok_installed = true;
+  await page.goto('/#/connections');
+  await expect(page.getByText(/AI tools found: Grok\./)).toContainText('Sign in through your own CLI');
+  expect(fixture.actions).toEqual([]);
+});
+
+test('local onboarding distinguishes a supported Grok install from an older runner', async ({ page, fixture }) => {
+  const setup = { provider: 'claude', providers: { claude: true }, needs_setup: true, revision: 1,
+    extraction: { state: 'error', message: 'Synthetic extraction failure' }, generation: { state: 'idle' },
+    resume: { filename: 'sample.pdf', size_bytes: 200 }, profile: {}, pdf_reader: true };
+  await page.route('**/api/session', route => route.fulfill({ json: { mode: 'local', legacy_access: true, user: null } }));
+  await page.route('**/api/local-setup', route => route.fulfill({ json: setup }));
+  await page.goto('/#/onboarding');
+  const select = page.getByLabel('AI assistant', { exact: true });
+  await expect(select).toBeVisible();
+  await expect(select.locator('option[value="grok"]')).toHaveCount(0);
+  setup.providers.grok = false;
+  await page.reload();
+  await select.selectOption('grok');
+  await expect(page.getByText('Connect your assistant first')).toBeVisible();
+  setup.provider = 'grok'; setup.providers.grok = true;
+  await page.reload();
+  await expect(select).toHaveValue('grok');
+  await page.getByText('Installed on this computer · Sign-in help').click();
+  await expect(page.getByText('grok login', { exact: true })).toBeVisible();
+  await page.route('**/api/local-setup/extract', route => route.fulfill({ json: setup }));
+  const retry = page.waitForRequest('**/api/local-setup/extract');
+  await page.getByRole('button', { name: 'Read resume again' }).click();
+  expect((await retry).postDataJSON()).toEqual({ provider: 'grok', revision: 1 });
+  expect(fixture.actions).toEqual([]);
+});
+
+test('account settings send and restore the Grok preference without connecting a provider', async ({ page, fixture }) => {
+  await page.route('**/api/v1/account/settings', route => {
+    fixture.user.ai_provider = route.request().postDataJSON().ai_provider;
+    return route.fulfill({ json: { ai_provider: fixture.user.ai_provider } });
+  });
+  await page.goto('/#/account');
+  const grok = page.getByRole('radio', { name: 'Grok Your own subscription' });
+  await grok.check();
+  await page.getByRole('button', { name: 'Save preference' }).click();
+  await expect.poll(() => fixture.user.ai_provider).toBe('grok');
+  await page.reload();
+  await expect(grok).toBeChecked();
+  expect(fixture.actions).toEqual([]);
+});
+
 test.beforeAll(async ({ baseURL }) => {
   expect(['localhost', '127.0.0.1']).toContain(new URL(baseURL).hostname);
   await mkdir('artifacts/onboarding', { recursive: true });
