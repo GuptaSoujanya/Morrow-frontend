@@ -123,11 +123,27 @@ def row(data, provider="google"):
     return next(item for item in data["connections"] if item["id"] == provider)
 
 
-def test_status_is_read_only_and_does_not_start_browser(manager):
+def test_status_is_read_only_and_does_not_start_browser(manager, monkeypatch):
     service, opened = manager
-    assert row(service.list(USER, True))["state"] == "not_connected"
+    monkeypatch.setattr(service_module.shutil, 'which', lambda name: '/synthetic/grok' if name == 'grok' else None)
+    status = service.list(USER, True)
+    assert status['runtime']['grok_installed'] and not status['runtime']['claude_installed']
+    assert row(status)["state"] == "not_connected"
     assert opened == []
     assert list(service.root.iterdir()) == []
+
+
+def test_grok_readiness_without_install_directory_on_path(manager, tmp_path, monkeypatch):
+    service, opened = manager
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('PATH', str(tmp_path / 'empty-bin'))
+    binary = tmp_path / '.grok/bin/grok'
+    binary.parent.mkdir(parents=True)
+    binary.touch(mode=0o600)
+    assert not service.list(USER, True)['runtime']['grok_installed']
+    binary.chmod(0o700)
+    assert service.list(USER, True)['runtime']['grok_installed']
+    assert opened == []
 
 
 def test_external_main_reservation_blocks_connections_and_runner_without_creating_session(manager):

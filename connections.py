@@ -475,6 +475,8 @@ class ConnectionService:
                 "runtime": {"available": True, "chrome_available": chrome, "automation_available": bool(owner),
                             "active_browsers": active, "max_browsers": self.MAX_OPEN,
                             "claude_installed": bool(shutil.which("claude")), "kiro_installed": bool(shutil.which("kiro-cli")),
+                            "grok_installed": bool(shutil.which("grok") or shutil.which(str(Path.home() / ".grok/bin/grok"))),
+                            "codex_installed": bool(shutil.which("codex")),
                             "pdftotext_available": bool(shutil.which("pdftotext")),
                             "location": "This computer", "containers_supported": False}}
 
