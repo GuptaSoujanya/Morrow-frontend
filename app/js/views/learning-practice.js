@@ -3,6 +3,7 @@ import { api, accountRequestSignal } from '../api.js';
 import { icon } from '../icons.js';
 import { errorState, loadingState } from '../components/panel.js';
 import { hooks } from '../state.js';
+import { providerNames } from '../ai-providers.js';
 import { codeEditor } from '../components/code-editor.js';
 
 const kinds = { dsa: 'DSA practice', learning: 'Daily learning', research: 'Research review' };
@@ -189,7 +190,7 @@ export function renderLearningPractice(arg = '') {
     const carry = state.next_day?.carry || [];
     content.replaceChildren(...[
       h('div', { class: 'practice-intro' }, h('p', { text: 'Apply what you learn with daily questions and a weekly exam. Your saved reading gives each paper its context.' }),
-        h('span', { class: 'practice-provider', text: state.configured ? `${state.provider === 'claude' ? 'Claude' : state.provider === 'kiro' ? 'Kiro' : state.provider} CLI available` : 'AI connection needed' })),
+        h('span', { class: 'practice-provider', text: state.configured ? `${providerNames[state.provider] || state.provider} CLI available` : 'AI connection needed' })),
       !state.configured ? h('div', { class: 'practice-connection-note' }, icon('info', 'icon icon-sm'), h('p', { text: 'Connect the AI CLI used by your research agents. Practice papers are created after that connection is available.' })) : null,
       h('section', { class: 'practice-section', 'aria-label': 'Daily practice papers' },
         h('header', { class: 'practice-section-head' }, h('div', {}, h('h2', { text: 'Daily practice' }), h('p', { text: `${dateLabel(state.date)} · Three focused papers from your learning material` })), start),

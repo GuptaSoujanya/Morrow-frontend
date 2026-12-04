@@ -1,5 +1,6 @@
 import { h } from '../dom.js';
 import { api } from '../api.js';
+import { accountProviders, providerNames } from '../ai-providers.js';
 import { S, hooks, setOverviewDays } from '../state.js';
 import { icon } from '../icons.js';
 import { num, rangeText } from '../format.js';
@@ -94,7 +95,7 @@ function workspaceLinks() {
 }
 
 function accountPlan(user) {
-  const provider = user.ai_provider === 'claude' ? 'Claude' : user.ai_provider === 'kiro' ? 'Kiro' : '';
+  const provider = accountProviders.includes(user.ai_provider) ? providerNames[user.ai_provider] : '';
   const admin = user.role === 'admin';
   return panel('Your workspace access', { sub: admin ? 'Administrator · All modules' : `${user.plan_name || 'Free'} plan` },
     h('div', { class: 'growth-illustration' }, avatar(11, 'growth-avatar'),
@@ -106,7 +107,7 @@ function accountPlan(user) {
     h('div', { class: 'attention-bottom' }, icon('info', 'icon icon-sm'),
       h('span', { text: provider
         ? `${provider} is your preference. Use your own subscription; no AI session is connected yet.`
-        : 'Bring your own Claude or Kiro subscription. AI access is not included in your plan.' })),
+        : 'Bring your own AI subscription. AI access is not included in your plan.' })),
   );
 }
 

@@ -7,6 +7,12 @@ import { icon } from '../icons.js';
 
 const steps = ['Upload resume', 'Review your details', 'Job preferences', 'Ready to go'];
 const lists = new Set(['titles', 'skills', 'preferred_locations']);
+const assistants = {
+  claude: { label: 'Claude Code', login: 'claude auth login' },
+  kiro: { label: 'Kiro CLI', login: 'kiro-cli login' },
+  codex: { label: 'OpenAI Codex', login: 'codex login', install: 'npm install -g @openai/codex' },
+  grok: { label: 'Grok CLI', login: 'grok login', install: 'curl -fsSL https://x.ai/cli/install.sh | bash' },
+};
 let disposePrevious;
 
 export function renderLocalOnboarding() {
@@ -96,17 +102,18 @@ export function renderLocalOnboarding() {
     selectedProvider ||= data.provider;
     const readiness = h('div', { class: 'local-ai-readiness' });
     const select = h('select', { class: 'input', onchange: event => { selectedProvider = event.target.value; showReadiness(); } },
-      h('option', { value: 'claude', text: 'Claude Code' }), h('option', { value: 'kiro', text: 'Kiro CLI' }));
+      ...Object.entries(assistants).filter(([id]) => Object.hasOwn(data.providers, id)).map(([value, { label }]) => h('option', { value, text: label })));
     select.value = selectedProvider;
     function showReadiness() {
       const installed = data.providers[selectedProvider];
+      const assistant = assistants[selectedProvider];
       readiness.replaceChildren(installed
         ? h('details', {}, h('summary', { text: 'Installed on this computer · Sign-in help' }),
           h('p', { text: 'Morrow uses the account connected on this computer. If reading fails because you need to sign in, run:' }),
-          h('code', { text: selectedProvider === 'claude' ? 'claude auth login' : 'kiro-cli login' }))
+          h('code', { text: assistant.login }))
         : h('div', {}, h('strong', { text: 'Connect your assistant first' }),
-          h('p', { text: 'Run this in the Morrow folder to install the assistant and sign in:' }),
-          h('code', { text: `bash setup.sh --provider ${selectedProvider}` })));
+          h('p', { text: assistant.install ? 'Run this in your terminal to install the assistant and sign in:' : 'Run this in the Morrow folder to install the assistant and sign in:' }),
+          h('code', { text: assistant.install ? `${assistant.install} && ${assistant.login}` : `bash setup.sh --provider ${selectedProvider}` })));
     }
     showReadiness();
     return h('div', {}, field('AI assistant', select), readiness);
@@ -179,7 +186,7 @@ export function renderLocalOnboarding() {
             input('work_authorization', 'Work authorization', { hint: 'Your country and whether you need sponsorship.' }), choice('willing_to_relocate', 'Willing to relocate?'),
             choice('serving_notice', 'Currently serving notice?'), choice('has_passport', 'Do you have a passport?')),
           input('reason_for_change', 'Reason for changing roles', { type: 'textarea', extra: true })),
-        h('p', { class: 'onboarding-help', text: `Next, ${selectedProvider === 'kiro' || !selectedProvider && data.provider === 'kiro' ? 'Kiro' : 'Claude'} uses your reviewed profile and resume to prepare screening answers automatically. You control when applications are sent.` }),
+        h('p', { class: 'onboarding-help', text: `Next, ${assistants[selectedProvider || data.provider].label} uses your reviewed profile and resume to prepare screening answers automatically. You control when applications are sent.` }),
         actions('Save & prepare my answers')));
   }
   function preparationStep() {

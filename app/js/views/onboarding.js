@@ -289,7 +289,7 @@ export function renderOnboarding() {
       const relevant = value.connections.filter(row => selectedPlatforms.includes(row.id));
       const verified = relevant.filter(row => row.state === 'connected').length;
       live.replaceChildren(h('p', { class: 'onboarding-help', text: verified + ' of ' + relevant.length + ' sign-ins checked in this browser group. Complete any remaining sign-ins, then close the browser before a run.' }),
-        !value.automation_available ? h('p', { class: 'onboarding-runtime-note', text: 'Your account’s setup and browser sessions are private. Workflow execution for this account is not connected to the local runner yet; shared owner workflows remain restricted.' }) : h('p', { class: 'onboarding-runtime-note', text: 'Your local runner is available. Check that your own Claude or Kiro CLI is signed in before running AI-assisted work.' }));
+        !value.automation_available ? h('p', { class: 'onboarding-runtime-note', text: 'Your account’s setup and browser sessions are private. Workflow execution for this account is not connected to the local runner yet; shared owner workflows remain restricted.' }) : h('p', { class: 'onboarding-runtime-note', text: 'Your local runner is available. Check that your selected AI CLI is signed in before running AI-assisted work.' }));
     } });
     const browserDetails = h('details', { class: 'onboarding-review-connections' }, h('summary', { text: 'Review browser connections' }), activeConnection);
     // The workspace owner also keeps a private git repo (user/) that the CLI bots
@@ -317,7 +317,7 @@ export function renderOnboarding() {
         if (!current()) return;
         activeConnection?.dispose(); activeConnection = null;
         content.replaceChildren(panel('Your setup is saved.', { cls: 'onboarding-complete', sub: 'You can update it whenever your resume, preferences or accounts change.' }, avatar(38, 'onboarding-avatar'),
-          h('p', { text: 'Connections stays in your sidebar for checking sign-ins, reconnecting and changing accounts. Your own Claude or Kiro subscription is separate from your Morrow plan.' }),
+          h('p', { text: 'Connections stays in your sidebar for checking sign-ins, reconnecting and changing accounts. Your AI subscription is separate from your Morrow plan.' }),
           h('div', { class: 'onboarding-actions' }, h('a', { class: 'btn', href: '#/connections', text: 'Manage connections' }), h('a', { class: 'btn btn-primary', href: connections?.automation_available ? '#/pipeline' : '#/overview', text: connections?.automation_available ? 'Open Flows' : 'Open workspace' }))));
         note('Setup saved.');
       }, cause => {

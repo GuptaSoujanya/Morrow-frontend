@@ -74,7 +74,7 @@ export function renderAccessState({ route, kind, user, module }) {
       upgrade ? h('ul', { class: 'access-benefits', 'aria-label': `${feature.name} features` }, feature.benefits.map(text => h('li', {}, icon('check', 'icon icon-sm'), text))) :
         h('div', { class: 'access-hero-footer' }, icon('info', 'icon icon-sm'), h('p', { text: forbidden ? 'Contact your workspace administrator if you need a different role.' : 'Changing your plan won’t enable this connection. Your other included tools are ready to use.' }))),
     h('div', { class: 'access-context-note' }, icon(connectionRequired ? 'info' : 'lock', 'icon icon-sm'),
-      h('p', { text: connectionRequired ? 'Personal connections for this tool are not available yet, including on paid plans. Claude or Kiro is a separate subscription.' : upgrade ? 'Your profile, applications, and files stay with you on every plan. Claude or Kiro is a separate subscription.' : 'Your profile, applications, and files remain private to your workspace.' })),
+      h('p', { text: connectionRequired ? 'Personal connections for this tool are not available yet, including on paid plans. AI subscriptions are separate.' : upgrade ? 'Your profile, applications, and files stay with you on every plan. AI subscriptions are separate.' : 'Your profile, applications, and files remain private to your workspace.' })),
     workspaceEssentials(),
   );
 }

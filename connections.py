@@ -21,6 +21,11 @@ from common import connections as browser
 from common import paths
 from common.models import Settings
 
+try:
+    from common import grok_cli
+except ImportError:
+    grok_cli = None
+
 BOARDS = ("hirist", "instahyre", "cutshort", "wellfound")
 OPERATIONS = ("open", "check", "close", "switch", "disconnect")
 TRANSITIONAL = ("opening", "checking", "closing", "switching", "disconnecting")
@@ -475,6 +480,8 @@ class ConnectionService:
                 "runtime": {"available": True, "chrome_available": chrome, "automation_available": bool(owner),
                             "active_browsers": active, "max_browsers": self.MAX_OPEN,
                             "claude_installed": bool(shutil.which("claude")), "kiro_installed": bool(shutil.which("kiro-cli")),
+                            "grok_installed": bool(grok_cli and grok_cli.executable()),
+                            "codex_installed": bool(shutil.which("codex")),
                             "pdftotext_available": bool(shutil.which("pdftotext")),
                             "location": "This computer", "containers_supported": False}}
 
