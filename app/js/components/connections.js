@@ -3,6 +3,7 @@ import { api, accountRequestSignal } from '../api.js';
 import { icon } from '../icons.js';
 import { avatar } from './identity.js';
 import { field } from '../forms.js';
+import { providerNames } from '../ai-providers.js';
 import { confirmDialog } from './dialog.js';
 import { errorState, loadingState } from './panel.js';
 
@@ -180,7 +181,9 @@ export function connectionPanel({ providers, hints = {}, onUpdate = () => {}, on
     }
     refreshButton.disabled = pending || fetching; scopeSelect.disabled = pending;
     runtime.hidden = false;
-    runtime.textContent = state.browser_available ? 'Chrome is available on this computer. ' + (state.runtime?.claude_installed || state.runtime?.kiro_installed ? 'AI tools found: ' + [state.runtime?.claude_installed ? 'Claude' : '', state.runtime?.kiro_installed ? 'Kiro' : ''].filter(Boolean).join(', ') + '. Sign in through your own CLI subscription before AI-assisted runs.' : 'Install and sign in to your own Claude or Kiro CLI before AI-assisted runs.') : 'Google Chrome is not installed or could not be found on this computer. Install Chrome, then check connection status again.';
+    const installed = Object.entries(providerNames).filter(([id]) => state.runtime?.[`${id}_installed`]).map(([, name]) => name);
+    runtime.textContent = [state.browser_available ? 'Chrome is available on this computer.' : 'Google Chrome is not installed or could not be found on this computer. Install Chrome, then check connection status again.',
+      installed.length ? `AI tools found: ${installed.join(', ')}. Sign in through your own CLI before AI-assisted runs.` : 'Install and sign in to your AI CLI before AI-assisted runs.'].join(' ');
     if (state.runtime?.pdftotext_available === false) runtime.textContent += ' PDF reading needs Poppler installed on this computer before you can finish setup.';
   }
   async function refresh() {
