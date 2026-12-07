@@ -6,7 +6,6 @@ client-provided pass counts. Running code or saving a draft does not award point
 from __future__ import annotations
 
 import datetime as dt
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -15,6 +14,8 @@ import tempfile
 import threading
 import uuid
 from urllib.parse import quote
+
+from common import os_compat
 
 _LOCK = threading.RLock()
 _KEY = re.compile(r'(?:dsa/[a-z0-9-]+/problem-[1-9][0-9]*|practice/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+)\Z')
@@ -117,7 +118,7 @@ def _transact(root, change=None):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / _FILE
     with _LOCK, (folder / 'code-practice.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        os_compat.lock(lock)
         try:
             data = _validate(json.loads(path.read_text(encoding='utf-8')))
         except FileNotFoundError:
@@ -136,11 +137,7 @@ def _transact(root, change=None):
                     json.dump(data, output, indent=2, ensure_ascii=False)
                     output.write('\n'); output.flush(); os.fsync(output.fileno())
                 os.replace(name, path)
-                descriptor = os.open(folder, os.O_RDONLY)
-                try:
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
+                os_compat.fsync_directory(folder)
             finally:
                 if name and os.path.exists(name):
                     os.unlink(name)

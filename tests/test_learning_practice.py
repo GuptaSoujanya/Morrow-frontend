@@ -432,20 +432,15 @@ def test_keyboard_cancellation_records_error_and_preserves_partial_papers(worksp
 
 
 def test_runner_cli_proxy_keeps_children_in_owned_group_and_restores_normal_calls(monkeypatch):
-    original = practice.ai_cli.subprocess
-    calls = []
-    fake = SimpleNamespace(Popen=lambda *args, **kwargs: calls.append(kwargs))
-    monkeypatch.setattr(practice.ai_cli, 'subprocess', fake)
     monkeypatch.setenv('MORROW_RUN_ID', 'owned-run')
     monkeypatch.setattr(practice.os, 'getpgrp', os.getpid)
+    original_flag = practice.ai_cli.OWN_PROCESS_GROUP
     with practice._runner_cli_group():
-        practice.ai_cli.subprocess.Popen(['test'], start_new_session=True, text=True)
-    assert calls == [{'start_new_session': False, 'text': True}]
-    assert practice.ai_cli.subprocess is fake
+        assert not practice.ai_cli.OWN_PROCESS_GROUP
+    assert practice.ai_cli.OWN_PROCESS_GROUP == original_flag
     monkeypatch.delenv('MORROW_RUN_ID')
     with practice._runner_cli_group():
-        assert practice.ai_cli.subprocess is fake
-    assert original is not fake
+        assert practice.ai_cli.OWN_PROCESS_GROUP == original_flag
 
 
 def test_runner_proxy_preserves_ai_timeout_cleanup_and_explicit_retry(workspace, monkeypatch):
@@ -465,7 +460,7 @@ def test_runner_proxy_preserves_ai_timeout_cleanup_and_explicit_retry(workspace,
         def kill(self):
             self.killed = True
     def popen(*args, **kwargs):
-        assert kwargs['start_new_session'] is False
+        assert 'start_new_session' not in kwargs
         value = TimedOut()
         instances.append(value)
         return value
@@ -476,9 +471,6 @@ def test_runner_proxy_preserves_ai_timeout_cleanup_and_explicit_retry(workspace,
     monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda wanted=None: 'claude')
     monkeypatch.setenv('MORROW_RUN_ID', 'owned-run')
     monkeypatch.setattr(practice.os, 'getpgrp', os.getpid)
-    def no_child_group(pid, sig):
-        raise ProcessLookupError
-    monkeypatch.setattr(practice.os, 'killpg', no_child_group)
     with practice._runner_cli_group():
         result = practice.generate(workspace, COURSE, 'daily', today=DAY)
     assert len(instances) == 3 and all(value.killed and value.waits == 2 for value in instances)

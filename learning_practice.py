@@ -5,7 +5,6 @@ import argparse
 from contextlib import contextmanager
 import copy
 import datetime as dt
-import fcntl
 import html
 import json
 import os
@@ -22,7 +21,7 @@ import uuid
 if __name__ == '__main__':
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from common import ai_cli, learning_memory as memory, interview_course, interview_lessons, paths
+from common import ai_cli, learning_memory as memory, interview_course, interview_lessons, os_compat, paths
 from pipeline.learning import split_days, week_of
 import daily_dsa
 
@@ -109,7 +108,7 @@ def _transact(root, change=None):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / 'practice.json'
     with _LOCK, (folder / 'practice.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        os_compat.lock(lock)
         try:
             data = _validate(json.loads(path.read_text(encoding='utf-8'))) if path.exists() else _initial()
         except (OSError, json.JSONDecodeError) as exc:
@@ -128,11 +127,7 @@ def _transact(root, change=None):
                     output.flush()
                     os.fsync(output.fileno())
                 os.replace(temporary, path)
-                descriptor = os.open(folder, os.O_RDONLY)
-                try:
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
+                os_compat.fsync_directory(folder)
             finally:
                 if temporary and os.path.exists(temporary):
                     os.unlink(temporary)
@@ -675,21 +670,18 @@ def _runner_cli_group():
     The proxy is limited to this standalone worker. Other users of ai_cli keep
     its usual per-call process group. Runner also reaps this group on exit.
     """
-    original = ai_cli.subprocess
-    owned = bool(os.getenv('MORROW_RUN_ID')) and os.getpgrp() == os.getpid()
-    class OwnedProcesses:
-        def __getattr__(self, name):
-            return getattr(original, name)
-
-        def Popen(self, *args, **kwargs):
-            kwargs['start_new_session'] = False
-            return original.Popen(*args, **kwargs)
+    if os_compat.WINDOWS:
+        owned = bool(os.getenv('MORROW_RUN_ID'))
+    else:
+        owned = bool(os.getenv('MORROW_RUN_ID')) and os.getpgrp() == os.getpid()
     if owned:
-        ai_cli.subprocess = OwnedProcesses()
+        original_flag = ai_cli.OWN_PROCESS_GROUP
+        ai_cli.OWN_PROCESS_GROUP = False
     try:
         yield
     finally:
-        ai_cli.subprocess = original
+        if owned:
+            ai_cli.OWN_PROCESS_GROUP = original_flag
 
 
 def main():

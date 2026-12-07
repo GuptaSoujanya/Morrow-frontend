@@ -318,7 +318,7 @@ def _run(command, workspace, stdin='', *, compile=False):
 
 
 def _workspace():
-    return tempfile.TemporaryDirectory(prefix='morrow-code-', dir='/private/tmp' if platform.system() == 'Darwin' else '/tmp')
+    return tempfile.TemporaryDirectory(prefix='morrow-code-', dir='/private/tmp' if platform.system() == 'Darwin' else None)
 
 
 @functools.lru_cache(maxsize=1)

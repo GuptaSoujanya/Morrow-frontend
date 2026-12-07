@@ -15,7 +15,7 @@ import tempfile
 
 import yaml
 
-from common import paths
+from common import os_compat, paths
 
 # Neither part may start with "-" (it would read as an option of setup_user.sh) or ".".
 REPO_NAME = re.compile(r"(?![.-])[A-Za-z0-9_.-]{1,100}/(?![.-])[A-Za-z0-9_.-]{1,100}")
@@ -107,7 +107,7 @@ def _atomic_write(path, content):
             stream.write(content)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(temporary, 0o600)
+        os_compat.chmod(temporary, 0o600)
         os.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
@@ -129,6 +129,8 @@ def write_private(path, content):
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(content)
+    if os_compat.WINDOWS:
+        os_compat.chmod(path, 0o600)
 
 
 def sync_account_inputs(root, setup, resume_content):

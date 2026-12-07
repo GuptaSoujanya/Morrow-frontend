@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 
 import yaml
 
-from common import paths
+from common import os_compat, paths
 from common.profile import ProfileError, extract_pdf_text
 
 
@@ -39,14 +39,14 @@ def atomic_write(path, content):
     if path.is_symlink():
         raise SetupError(409, 'The runner setup file cannot be a symbolic link.')
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-    path.parent.chmod(0o700)
+    os_compat.chmod(path.parent, 0o700)
     descriptor, temporary = tempfile.mkstemp(prefix='.setup-', dir=path.parent)
     try:
         with os.fdopen(descriptor, 'wb') as stream:
             stream.write(content)
             stream.flush()
             os.fsync(stream.fileno())
-        os.chmod(temporary, 0o600)
+        os_compat.chmod(temporary, 0o600)
         os.replace(temporary, path)
     finally:
         if os.path.exists(temporary):
@@ -86,7 +86,7 @@ def sync_inputs(root, runner, user, owner, setup, content, expected):
         if owner and runner.running:
             raise SetupError(409, 'Your account setup is saved. A workflow is running; finish setup again after it stops to update this computer’s inputs.')
         base.mkdir(parents=True, exist_ok=True, mode=0o700)
-        base.chmod(0o700)
+        os_compat.chmod(base, 0o700)
         atomic_write(target / 'profile.yaml', profile_bytes)
         atomic_write(target / 'resume.pdf', content)
         manifest = {'tenant': tenant, 'snapshot': snapshot, 'email': user['email'],
