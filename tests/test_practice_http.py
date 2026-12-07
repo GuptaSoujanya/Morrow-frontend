@@ -13,7 +13,7 @@ from test_learning_practice import response
 def practice_app(app, monkeypatch):
     instance = app[0]
     runs, starts = [], []
-    monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'chosen_cli', lambda: 'claude')
+    monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'chosen_cli', lambda **kw: 'claude')
     def forbidden(*args, **kwargs):
         raise AssertionError('HTTP tests must not call an AI CLI.')
     monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'ask', forbidden)
@@ -45,7 +45,7 @@ def test_generate_is_opt_in_and_returns_running_before_worker_claim(practice_app
 def test_missing_cli_and_blocked_weekly_never_start_a_process(practice_app, monkeypatch):
     app, runs, starts = practice_app
     assert request(app, 'POST', '/api/learning/practice/generate', {'mode': 'weekly'})[1]['started'] is False
-    monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'chosen_cli', lambda: '')
+    monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'chosen_cli', lambda **kw: '')
     assert request(app, 'POST', '/api/learning/practice/generate', {'mode': 'daily'})[0] == 503
     assert not runs and not starts
 

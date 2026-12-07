@@ -1,10 +1,12 @@
 import { h } from '../dom.js';
 import { api, accountRequestSignal } from '../api.js';
-import { field } from '../forms.js';
+import { field, quickButton } from '../forms.js';
 import { panel, loadingState, errorState } from '../components/panel.js';
 import { avatar } from '../components/identity.js';
 import { icon } from '../icons.js';
 
+// Step-by-step setup of a free model for people without a Claude or Kiro subscription.
+const FREE_MODEL_GUIDE = 'https://github.com/GuptaSoujanya/Morrow/blob/main/FREE_MODEL.md';
 const steps = ['Upload resume', 'Review your details', 'Job preferences', 'Ready to go'];
 const lists = new Set(['titles', 'skills', 'preferred_locations']);
 let disposePrevious;
@@ -96,10 +98,25 @@ export function renderLocalOnboarding() {
     selectedProvider ||= data.provider;
     const readiness = h('div', { class: 'local-ai-readiness' });
     const select = h('select', { class: 'input', onchange: event => { selectedProvider = event.target.value; showReadiness(); } },
-      h('option', { value: 'claude', text: 'Claude Code' }), h('option', { value: 'kiro', text: 'Kiro CLI' }));
+      h('option', { value: 'claude', text: 'Claude Code' }), h('option', { value: 'kiro', text: 'Kiro CLI' }),
+      h('option', { value: 'openai', text: 'Another model, no subscription needed (Ollama, Groq…)' }));
     select.value = selectedProvider;
     function showReadiness() {
       const installed = data.providers[selectedProvider];
+      const files = () => h('a', { href: '#/files', text: 'My profile & files' });
+      const guide = text => h('a', { href: FREE_MODEL_GUIDE, target: '_blank', rel: 'noopener noreferrer', text });
+      if (selectedProvider === 'openai') {
+        readiness.replaceChildren(installed
+          ? h('details', {}, h('summary', { text: `Using ${data.api_model.model} at ${data.api_model.base_url}` }),
+            h('p', {}, 'Check that it handles Morrow’s longest requests before you continue. Change LLM_MODEL, LLM_BASE_URL or LLM_API_KEY in ', files(),
+              '. Finishing stuck applications in the browser and web research still need Claude Code or Kiro CLI. Help: the ', guide('free model guide'), '.'),
+            quickButton('model_check', 'Check this model'))
+          : h('div', {}, h('strong', { text: 'No Claude or Kiro subscription? Set up a free model' }),
+            h('p', {}, 'Follow the ', guide('step-by-step guide'), ': install Ollama, download a model, then in ', files(),
+              ' set LLM_MODEL to its name and LLM_BASE_URL to its server (Ollama on this computer: http://localhost:11434/v1). A hosted plan such as Groq also needs LLM_API_KEY. Or run this in the Morrow folder:'),
+            h('code', { text: 'bash setup.sh --provider openai' })));
+        return;
+      }
       readiness.replaceChildren(installed
         ? h('details', {}, h('summary', { text: 'Installed on this computer · Sign-in help' }),
           h('p', { text: 'Morrow uses the account connected on this computer. If reading fails because you need to sign in, run:' }),

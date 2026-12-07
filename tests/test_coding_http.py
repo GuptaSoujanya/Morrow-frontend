@@ -150,7 +150,7 @@ def test_unavailable_sandbox_never_awards_submission(coding_app, monkeypatch):
 def test_ai_companion_and_sheet_share_one_score_and_one_draft(coding_app, monkeypatch):
     app, calls = coding_app
     root, course = dashboard.state.APPLY, dashboard.state.COURSE
-    monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'chosen_cli', lambda: '')
+    monkeypatch.setattr(dashboard.learning_practice.ai_cli, 'chosen_cli', lambda **kw: '')
     generated = dashboard.learning_practice.generate(root, course, 'daily', ask=ai_response)
     paper = next(slot['paper'] for slot in generated['daily']['papers'] if slot['kind'] == 'dsa')
     alias = f'practice/{paper["id"]}/{paper["questions"][0]["id"]}'

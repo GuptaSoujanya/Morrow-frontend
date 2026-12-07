@@ -366,7 +366,7 @@ def status(root, course, *, today=None):
         _ensure_set(data, 'daily', day)
         _ensure_set(data, 'weekly', day)
     data = _transact(root, prepare)
-    provider = ai_cli.chosen_cli()
+    provider = ai_cli.chosen_cli(web=False)  # papers need no web: an API model will do
     result = {'date': day.isoformat(), 'provider': provider, 'configured': bool(provider), 'settings': data['settings']}
     for mode in ('daily', 'weekly'):
         item = _ensure_set(data, mode, day)
@@ -579,13 +579,14 @@ def generate(root, course, mode, *, today=None, ask=None):
     failures = []
     try:
         sources, reasons = _contexts(root, course, day, mode, item['window_start'], item['window_end'])
-        provider = ai_cli.chosen_cli()
+        provider = ai_cli.chosen_cli(web=False)  # papers need no web: an API model will do
         for kind in KINDS:
             if item['paper_ids'].get(kind) or not sources[kind]:
                 continue
             try:
                 if ask is None and not provider:
-                    raise ValueError('No configured AI CLI is available. Install or sign in to Claude or Kiro, then retry.')
+                    raise ValueError('No configured AI CLI or model is available. Install or sign in to Claude or Kiro, '
+                                     'or set LLM_BACKEND=openai and LLM_MODEL, then retry.')
                 prompt = _prompt(kind, mode, sources[kind], list(data['papers'].values()), data['answers'])
                 answer = ask(prompt) if ask else ai_cli.ask(prompt, cli=provider, timeout_s=AI_TIMEOUT, web=False)
                 generated = _generated(answer, 3 if mode == 'daily' else 5, sources[kind])

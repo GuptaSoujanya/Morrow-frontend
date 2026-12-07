@@ -16,7 +16,7 @@ import learning_practice
 
 # Generate deterministic papers through the production validator and persistence
 # code. This fixture never invokes an installed AI CLI or a bot process.
-learning_practice.ai_cli.chosen_cli = lambda: 'claude'
+learning_practice.ai_cli.chosen_cli = lambda **kw: 'claude'
 def forbidden_cli(*args, **kwargs):
     raise AssertionError('Browser fixtures must never invoke a real AI CLI.')
 learning_practice.ai_cli.ask = forbidden_cli

@@ -27,7 +27,7 @@ export function renderNaukri() {
           field("Answer mode", selectInput("naukri", "answer_mode", meta.answer_modes, "")),
           field('Minimum match score', textInput('naukri','min_score',{type:'number',min:0,max:100,placeholder:'Use configured score'}),'Only consider jobs meeting this score, from 0 to 100.'),
           field('Maximum job age (days)', textInput('naukri','max_days_old',{type:'number',min:0,max:365,placeholder:'Use configured age'}),'Zero disables the age filter.'),
-          field('Scoring provider', selectInput('naukri','llm_backend',[{value:'',label:'Use configured provider'},...['claude-cli','kiro-cli','anthropic','none'].map(value=>({value,label:value==='none'?'Keyword scoring only':value}))],'')),
+          field('Scoring provider', selectInput('naukri','llm_backend',[{value:'',label:'Use configured provider'},...['claude-cli','kiro-cli','anthropic','openai','none'].map(value=>({value,label:value==='none'?'Keyword scoring only':value==='openai'?'OpenAI-compatible model':value}))],'')),
           field('Early-access collection limit', textInput('naukri','early_access_limit',{type:'number',min:1,max:500,placeholder:'Use configured limit'})),
         ),
         toggle("naukri", "early_access", "Include early-access jobs", "Also consider jobs from Naukri’s early-access feed."),

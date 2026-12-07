@@ -22,7 +22,7 @@ DAY = dt.date(2026, 10, 26)
 
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
-    monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda: '')
+    monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda **kw: '')
     def no_cli(*args, **kwargs):
         raise AssertionError('Tests must not invoke a real AI CLI.')
     monkeypatch.setattr(practice.ai_cli, 'ask', no_cli)
@@ -344,7 +344,7 @@ def test_distinct_concurrent_answer_saves_are_not_lost(workspace):
 
 
 def test_production_generation_uses_configured_cli_without_tools(workspace, monkeypatch):
-    monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda: 'claude')
+    monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda **kw: 'claude')
     calls = []
     def ask(prompt, **kwargs):
         calls.append(kwargs)
@@ -468,7 +468,7 @@ def test_runner_proxy_preserves_ai_timeout_cleanup_and_explicit_retry(workspace,
                            TimeoutExpired=real_subprocess.TimeoutExpired)
     monkeypatch.setattr(practice.ai_cli, 'subprocess', fake)
     monkeypatch.setattr(practice.ai_cli, 'ask', REAL_ASK)
-    monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda wanted=None: 'claude')
+    monkeypatch.setattr(practice.ai_cli, 'chosen_cli', lambda wanted=None, **kw: 'claude')
     monkeypatch.setenv('MORROW_RUN_ID', 'owned-run')
     monkeypatch.setattr(practice.os, 'getpgrp', os.getpid)
     with practice._runner_cli_group():
