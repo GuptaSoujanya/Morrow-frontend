@@ -272,6 +272,7 @@ def test_missing_database_is_honest_and_bot_endpoint_is_local(app,monkeypatch):
 def test_schedule_command_cannot_target_an_arbitrary_service():
     cmd=dashboard.schedule_command('profile','disable')
     assert cmd.argv[-2:]==('profile','disable')
+    assert dashboard.schedule_command('linkedin','status').argv[-2:]==('linkedin','status')
     with pytest.raises(ValueError): dashboard.schedule_command('com.apple.other','disable')
     with pytest.raises(ValueError): dashboard.schedule_command('profile','delete')
 

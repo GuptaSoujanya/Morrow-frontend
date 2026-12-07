@@ -136,7 +136,7 @@ def revision(text):
 
 
 def schedule_command(schedule, mode):
-    if schedule not in ("profile", "linkedin") or mode not in ("enable", "disable"):
+    if schedule not in ("profile", "linkedin") or mode not in ("enable", "disable", "status"):
         raise ValueError("Choose a supported schedule and action.")
     return state.py(f"{schedule.title()} schedule · {mode}", str(ROOT / "schedule.py"), schedule, mode)
 
@@ -961,6 +961,7 @@ def register_actions():
     for key in ("profile", "linkedin"):
         server.ACTIONS[key + "_install"] = lambda o, save, key=key: schedule_command(key, "enable")
         server.ACTIONS[key + "_disable"] = lambda o, save, key=key: schedule_command(key, "disable")
+        server.ACTIONS[key + "_status"] = lambda o, save, key=key: schedule_command(key, "status")
 
 
 def launch_options(argv=None):
