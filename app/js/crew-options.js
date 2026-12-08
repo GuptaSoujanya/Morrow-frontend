@@ -19,6 +19,10 @@ export function crewRunSpec(bot, forms = {}, browserMode = 'visible') {
     options = {limit:10};
     label = 'Find emails & draft';
     effect = 'Find public hiring contacts for up to 10 companies. Save one resume pitch per recipient, and sync to Gmail Drafts when connected. No emails are sent.';
+  } else if (action === 'outreach') {
+    options = {dry_run: false};
+    label = 'Run outreach';
+    effect = 'Send today\'s company emails and LinkedIn connection requests within your daily limits, and message whoever accepted with the job and your resume. Needs OUTREACH=true in .env; otherwise nothing is sent.';
   } else if (action === 'boards') {
     options = {...pick(values, ['limit', 'update_profile']), board: bot.board || bot.id, ...(bot.mode ? {mode: bot.mode} : {}), dry_run: false};
     effect = bot.mode === 'profile' ? `Create or update your ${bot.name.replace(/ profile$/, '')} profile using saved facts.` : `Submit matching job applications on ${bot.name}, using your configured limits.`;

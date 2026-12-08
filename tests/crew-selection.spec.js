@@ -8,7 +8,7 @@ const botNames = {
   naukri: 'Naukri', hirist: 'Hirist', instahyre: 'Instahyre', cutshort: 'Cutshort',
   wellfound: 'Wellfound', startups: 'Startups', external: 'Company sites', profile: 'Naukri profile',
   linkedin: 'LinkedIn writer', linkedin_profile: 'LinkedIn profile', cold_email: 'Recruiter drafts',
-  company_research: 'Company researcher', company_outreach: 'Company email drafts', resume: 'Resume tailor', learn: 'Learning assistant', brief: 'Daily briefing', research: 'Resume researcher',
+  company_research: 'Company researcher', company_outreach: 'Company email drafts', outreach: 'Email & LinkedIn outreach', resume: 'Resume tailor', learn: 'Learning assistant', brief: 'Daily briefing', research: 'Resume researcher',
   hirist_profile: 'Hirist profile', instahyre_profile: 'Instahyre profile',
   cutshort_profile: 'Cutshort profile', wellfound_profile: 'Wellfound profile',
 };
@@ -152,7 +152,7 @@ test('all bots and their individual run actions are visible immediately without 
   await expect(page.locator('.crew-team')).toHaveCount(3);
   await expect(page.locator('.crew-team[data-team="applications"] .crew-bot-card h3')).toHaveText(applicationBots);
   await expect(page.locator('.crew-team[data-team="profiles"] .crew-bot-card')).toHaveCount(6);
-  await expect(page.locator('.crew-team[data-team="career"] .crew-bot-card')).toHaveCount(8);
+  await expect(page.locator('.crew-team[data-team="career"] .crew-bot-card')).toHaveCount(9);
   await expect(page.getByRole('button', { name: 'All bots', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(singleRun(page, 'Naukri')).toBeVisible();
   await expect(singleRun(page, 'LinkedIn writer', 'Create draft')).toBeVisible();

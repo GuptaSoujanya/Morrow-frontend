@@ -16,6 +16,7 @@ export const SECTIONS = [
   ["diagnostics", "Why no replies", "chart"],
   ["learning", "Learning", "book"],
   ["companies", "Companies", "globe"],
+  ["reach-out", "Outreach", "send"],
   ["todo", "Action inbox", "check"],
   ["setup", "Preferences", "sliders"],
   ["onboarding", "Setup checklist", "check"],

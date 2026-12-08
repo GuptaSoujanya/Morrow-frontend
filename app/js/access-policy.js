@@ -20,6 +20,7 @@ const ROUTES = {
   linkedin: { module: 'outreach', runtime: true },
   'linkedin-profile': { module: 'outreach', runtime: true },
   outreach: { module: 'outreach', runtime: true },
+  'reach-out': { module: 'outreach', runtime: true },
   resume: { module: 'resumes', runtime: true },
   research: { module: 'research' },
   study: { module: 'learning', runtime: true },
@@ -35,7 +36,7 @@ const ROUTES = {
   admin: { account: true, admin: true },
 };
 const GROUPS = [
-  ['WORKSPACE', ['overview', 'bots', 'pipeline', 'todo', 'records']],
+  ['WORKSPACE', ['overview', 'bots', 'pipeline', 'todo', 'records', 'reach-out']],
   ['KNOWLEDGE & DATA', ['learning', 'companies', 'data', 'analytics', 'reports', 'diagnostics']],
   ['PERSONAL', ['files', 'connections', 'onboarding', 'setup']],
   ['ACCOUNT', ['plans', 'account', 'admin']],

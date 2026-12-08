@@ -3,6 +3,8 @@ import { api, accountRequestSignal } from '../api.js';
 import { toast } from './toast.js';
 import { hooks } from '../state.js';
 
+/** Where a person outreach.store recorded stands on LinkedIn, in words. */
+export const linkedinLabels={invited:'Request sent',connected:'Accepted · message due',messaging:'Sending the message…',messaged:'Messaged with your résumé',withdrawn:'Request withdrawn',not_connected:'Did not accept',no_connect:'No Connect button',conversation:'Already talking · reply yourself',company_replied:'Company answered your email',uncertain:'Check the conversation'};
 export const stages=[['contacts','Find email'],['writing','Write pitch'],['attaching','Attach résumé'],['saving','Save in Gmail'],['ready','Ready to review']];
 const active=new Set(['queued','contacts','writing','attaching','saving']);
 export function gmailLink(value){try{const url=new URL(value);return url.protocol==='https:'&&url.hostname==='mail.google.com'&&!url.username&&!url.password?url.href:'';}catch{return '';}}
@@ -11,7 +13,7 @@ export function workflow(item){
   if(item.workflow)return item.workflow;
   const drafts=item.drafts||[],problem=drafts.find(row=>['failed','needs_review'].includes(row.state));
   if(problem)return {phase:'failed',message:problem.error||'This draft needs attention.'};
-  if(drafts.length&&drafts.every(row=>row.state==='gmail'))return {phase:'ready',message:'Saved and verified in Gmail.'};
+  if(drafts.length&&drafts.every(row=>['gmail','sent'].includes(row.state)))return {phase:'ready',message:drafts.some(row=>row.state==='sent')?'Sent from your Gmail.':'Saved and verified in Gmail.'};
   if(drafts.some(row=>row.state==='saving_gmail'))return {phase:'saving',message:'Checking the saved draft and attachment.'};
   if(drafts.some(row=>row.state==='preparing'))return {phase:'writing',message:'Writing your role-specific pitch.'};
   if(drafts.some(row=>row.state==='local'))return {phase:'local',message:'Pitch is prepared. Save it to Gmail to continue.'};

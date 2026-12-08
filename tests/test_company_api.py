@@ -17,6 +17,7 @@ def test_company_endpoint_and_job_flags_use_same_record(app, monkeypatch):
     status, body = request(app,'GET','/api/companies')
     assert status==200 and body['counts']['pending']==1
     key=body['rows'][0]['company_id']
+    assert body['rows'][0]['linkedin']==[]
     company_store.initialize(db)
     company_store.claim(db,body['rows'][0])
     company_store.finish(db,key,{'fields':{'website':[{'value':'https://acme.com','source':'https://acme.com','evidence':'Acme'}]}})
@@ -46,7 +47,7 @@ def test_nonowner_cannot_read_company_database_or_application_attempts(app):
         def identity(self,handler):return {'id':'other','email':'other@example.com','role':'member','modules':['research','automations']}
         def is_owner(self,handler,user):return False
     app[0].account_bridge=Accounts()
-    for endpoint in ('/api/companies','/api/application-agent','/api/company-outreach/resume'):
+    for endpoint in ('/api/companies','/api/application-agent','/api/company-outreach/resume','/api/outreach'):
         assert request(app,'GET',endpoint)[0]==403
     assert request(app,'POST','/api/company-outreach/gmail',{'sender':'a@gmail.com','password':'a'*16})[0]==403
 
@@ -77,6 +78,38 @@ def test_outreach_commands_are_bounded_and_share_draft_and_research_locks():
     assert 'browser:main' in resource
     for options in ({'limit':0},{'limit':51},{'company':'../bad'},{'company':'a'*24,'all':True}):
         with pytest.raises(ValueError):commands.company_outreach_command(options)
+
+
+def test_outreach_page_reports_the_round_and_only_runs_that_carry_it(app, monkeypatch):
+    db = app[1].parent/'test.db'
+    with Ledger(str(db)) as ledger:
+        ledger.record_seen(JobPosting('job:1','https://acme.com/jobs/1',title='Engineer',company='Acme'))
+    monkeypatch.setattr(dashboard.state, 'database', lambda:db)
+    monkeypatch.setattr(dashboard.state, '_query', lambda *args: [])
+    runs=[{'id':'round','running':True,'action':'outreach','shown':'python -m outreach --preview'},
+          {'id':'morning','running':True,'action':'pipeline','shown':'python -m pipeline continue'}]
+    monkeypatch.setattr(app[0].runner, 'snapshot', lambda:{'running':True,'runs':runs})
+    status, body = request(app,'GET','/api/outreach')
+    assert status==200 and body['people']==[] and body['emails']==[] and body['enabled'] is False
+    assert set(body['today'])=={'emails','invites','invites_week'} and body['limits']['emails_per_day']==15
+    # The morning pipeline lists the outreach stage, but it runs only with OUTREACH on.
+    assert body['run_ids']==['round']
+    assert not db.with_name('test.db-journal').exists() and 'outreach_people' not in {
+        row[0] for row in sqlite3.connect(db).execute("SELECT name FROM sqlite_master WHERE type='table'")}
+
+
+def test_outreach_round_reserves_gmail_and_both_browsers():
+    command=commands.outreach_command({'preview':True,'no_email':True})
+    assert command.argv[1:]==('-m','outreach','--preview','--no-email') and command.label=='Company outreach · preview'
+    assert commands.outreach_command({}).argv[1:]==('-m','outreach')
+    resource=resources_for(command,'outreach')
+    assert {'browser:main','browser:linkedin','email:drafts'}<=resource
+    assert conflicts(resource,resources_for(commands.linkedin_profile_command({}),'linkedin_profile'))
+    assert conflicts(resource,resources_for(commands.company_outreach_command({}),'company_outreach'))
+    stage=resources_for(commands.pipeline_command({'group':'outreach'}),'pipeline')
+    assert conflicts(resource,stage) and 'browser:linkedin' in stage
+    assert not conflicts(resource,resources_for(commands.pipeline_command({'group':'learn'}),'pipeline'))
+    with pytest.raises(ValueError):commands.outreach_command({'no_email':True,'no_linkedin':True})
 
 
 def test_outreach_selected_company_commands_preserve_exact_ids_and_require_gmail():

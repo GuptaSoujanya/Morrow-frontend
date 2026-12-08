@@ -94,7 +94,7 @@ def freelance_hook(handler):
 
 
 BOARDS = ("hirist", "instahyre", "cutshort", "wellfound")
-BOT_IDS = ("naukri", *BOARDS, "startups", "external", "profile", "linkedin", "linkedin_profile", "cold_email", "resume", "learn", "brief", "research", 'company_research', 'company_outreach', *(board + '_profile' for board in BOARDS))
+BOT_IDS = ("naukri", *BOARDS, "startups", "external", "profile", "linkedin", "linkedin_profile", "cold_email", "resume", "learn", "brief", "research", 'company_research', 'company_outreach', 'outreach', *(board + '_profile' for board in BOARDS))
 
 
 def board_command(options, save=False):
@@ -493,6 +493,7 @@ class DashboardHandler(server.Handler):
             query = {key: values[-1] for key, values in parse_qs(url.query).items()}
             required = {"/api/library": "research", "/api/document": "research", '/api/companies':'research',
                         '/api/company-outreach/gmail':'research', '/api/company-outreach/resume':'research',
+                        '/api/outreach':'outreach',
                         '/api/application-agent':'automations', '/api/application-agent/resolve':'automations',
                         "/api/research/learning": "learning", "/api/research/read": "learning"}.get(url.path)
             if url.path == '/api/document' and re.fullmatch(r'interview/day-\d{1,2}', query.get('id', '')):
@@ -636,6 +637,8 @@ class DashboardHandler(server.Handler):
                 settings = load_settings(overrides={'db_path':str(state.database())})
                 data = summary(state.database(), query)
                 attach_rows(settings, data['rows'])
+                from outreach import store as linkedin_people
+                linkedin_people.attach(settings.db_path, data['rows'])
                 data['outreach'] = public_status(settings)
                 data['outreach']['running']=any(r['running'] for r in outreach_runs.values())
                 for company in data['rows']:
@@ -646,6 +649,16 @@ class DashboardHandler(server.Handler):
                         if (owner_run and not owner_run['running']) or (not owner_run and old):
                             company['workflow']={**flow,'phase':'failed','message':'The run stopped before saving was confirmed. Click Create Gmail draft to continue safely.'}
                 if run_state is not None:data['draft_run']=run_state
+                return self.json(data)
+            if url.path == '/api/outreach':
+                from common.config import load_settings
+                from outreach import flow
+                data = flow.status(load_settings(overrides={'db_path': str(state.database())}))
+                runs = {run['id']: run for run in self.server.runner.snapshot()['runs']}
+                bot = next(bot for bot in bots_status(self.server.runner)['bots'] if bot['id'] == 'outreach')
+                # Every morning pipeline lists the outreach stage, but it only runs with OUTREACH on.
+                data['run_ids'] = [key for key in bot['run_ids']
+                                   if data['enabled'] or runs.get(key, {}).get('action') == 'outreach']
                 return self.json(data)
             if url.path == '/api/company-outreach/resume':
                 from common.config import load_settings
@@ -955,7 +968,7 @@ class DashboardServer(server.ControlServer):
 def register_actions():
     server.ACTIONS.update(boards=board_command, pipeline=pipeline_command)
     server.ACTIONS.update(company_research=commands.company_research_command, company_outreach=commands.company_outreach_command,
-                          startups=commands.startups_command)
+                          outreach=commands.outreach_command, startups=commands.startups_command)
     server.ACTIONS.update(naukri=commands.naukri_command, profile=commands.profile_command,
                          linkedin_profile=commands.linkedin_profile_command,
                          cold_email=commands.cold_email_command)

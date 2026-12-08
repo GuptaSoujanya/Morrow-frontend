@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from web import server, state
 
 BOARDS = ('naukri', 'hirist', 'instahyre', 'cutshort', 'wellfound')
-STAGES = ('learn', 'research:resume', 'research:companies', 'diagnose', 'autofix', 'leads:mail', 'profile:linkedin',
+STAGES = ('learn', 'research:resume', 'research:companies', 'outreach', 'diagnose', 'autofix', 'leads:mail', 'profile:linkedin',
           'apply:startups', *(f'{group}:{board}' for group in ('inbox', 'profile', 'apply') for board in BOARDS),
           *(f'brief:{key}' for key in ('goal','system-design','papers','tech-news','companies','repositories')))
 GROUPS = ('', 'learn', 'study', 'inbox', 'leads', 'profile', 'apply', 'brief', 'research', *STAGES)
@@ -115,7 +115,8 @@ def pipeline_command(o, save=False):
                        'brief:tech-news': 'Tech radar', 'brief:companies': 'Company radar',
                        'brief:goal': 'Learning goal', 'brief:system-design': 'System design research',
                        'learn': 'Learning material', 'study': 'Daily course & discoveries', 'research:resume': 'Resume learning',
-                       'research:companies': 'Company intelligence', 'diagnose': 'Why no replies audit',
+                       'research:companies': 'Company intelligence', 'outreach': 'Company outreach',
+                       'diagnose': 'Why no replies audit',
                        'autofix': 'Fixes from the audit', 'leads': 'Answer recruiter leads', 'inbox': 'Board inboxes'}
     label = research_labels.get(group, 'Daily pipeline')
     return state.py(label + ' · ' + (day if day and group in research_labels else command),*args)
@@ -141,6 +142,19 @@ def company_research_command(o, save=False):
         if server._on(o, key):
             args += ['--' + key.replace('_', '-')]
     return state.py('Company intelligence · ' + ('refresh selected' if company else 'research pending'), *args)
+
+
+def outreach_command(o, save=False):
+    """One outreach round (python -m outreach): emails, then LinkedIn requests and messages. Needs OUTREACH=true
+    unless it is only a plan (dry run) or a preview, which clicks nothing on LinkedIn and sends no email."""
+    args = ['-m', 'outreach']
+    for key in ('dry_run', 'preview', 'no_email', 'no_linkedin', 'any_day'):
+        if server._on(o, key):
+            args.append('--' + key.replace('_', '-'))
+    if server._on(o, 'no_email') and server._on(o, 'no_linkedin'):
+        raise ValueError('Choose email, LinkedIn, or both.')
+    mode = 'plan' if server._on(o, 'dry_run') else 'preview' if server._on(o, 'preview') else 'run'
+    return state.py('Company outreach · ' + mode, *args)
 
 
 def company_outreach_command(o, save=False):

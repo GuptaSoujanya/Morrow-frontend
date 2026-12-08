@@ -31,6 +31,7 @@ export const BOTS = [
   { id:'research', name:'Resume researcher', icon:'search', color:'indigo', group:'career', description:'Research the skills behind your experience.', route:'pipeline', action:'pipeline', pipeline:'research:resume' },
   { id:'company_research', name:'Company researcher', icon:'globe', color:'teal', group:'career', description:'Find public company details, contacts and careers pages, with sources.', route:'companies', action:'company_research', image:23 },
   { id:'company_outreach', name:'Company email drafts', icon:'send', color:'teal', group:'career', description:'Find public hiring emails and prepare your job pitch with a resume. Drafts only.', route:'companies', action:'company_outreach', image:9 },
+  { id:'outreach', name:'Email & LinkedIn outreach', icon:'send', color:'blue', group:'career', description:'Email the researched companies, connect with their HR and a team lead on LinkedIn, and message whoever accepts with the job and your resume.', route:'reach-out', action:'outreach', image:22 },
   ...['hirist','instahyre','cutshort','wellfound'].map((board,i)=>({id:board+'_profile',board,name:({hirist:'Hirist',instahyre:'Instahyre',cutshort:'Cutshort',wellfound:'Wellfound'})[board]+' profile',group:'profiles',description:'Create or refresh your profile using your saved facts and resume.',route:'boards',action:'boards',mode:'profile',image:16+i})),
 ];
 let loading = null;
@@ -115,7 +116,7 @@ function botPurpose(bot) {
     naukri:'Match and apply to roles', hirist:'Technology roles', instahyre:'Personalized job matches',
     cutshort:'Growing tech teams', wellfound:'Startup opportunities', startups:'YC & Hacker News jobs',
     external:'Company application forms', profile:'Resume & headline refresh', linkedin_profile:'Experience & profile updates',
-    linkedin:'LinkedIn post drafts', cold_email:'Recruiter email drafts', company_outreach:'Hiring contacts & email drafts',
+    linkedin:'LinkedIn post drafts', cold_email:'Recruiter email drafts', company_outreach:'Hiring contacts & email drafts', outreach:'Emails, LinkedIn requests & messages',
     resume:'Resumes tailored to a role', learn:'Daily learning material', brief:'Your daily research brief',
     research:'Research your resume skills', company_research:'Employer & contact research',
   }[bot.id] || (bot.group === 'profiles' ? 'Saved facts & resume updates' : bot.description);

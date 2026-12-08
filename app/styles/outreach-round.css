@@ -1,0 +1,17 @@
+/* Outreach page (views/outreach-round.js). */
+.outreach-round-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:12px; margin-bottom:var(--space-5); }
+.outreach-round-actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:var(--space-3); }
+.outreach-round-facts { display:grid; grid-template-columns:max-content 1fr; gap:8px 16px; margin:0; font-size:13px; line-height:1.5; }
+.outreach-round-facts dt { color:var(--text-600); }
+.outreach-round-facts dd { margin:0; overflow-wrap:anywhere; }
+.outreach-round-running { display:flex; align-items:center; gap:8px; margin:0 0 var(--space-4); font-size:13px; color:var(--text-900); }
+.outreach-round .panel + .panel, .outreach-round .dash + .panel { margin-top:var(--space-5); }
+.outreach-round .segmented { margin-bottom:var(--space-3); flex-wrap:wrap; }
+.outreach-round-sub { display:block; color:var(--text-600); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.outreach-round-attention { color:var(--amber-600); font-weight:600; }
+.outreach-round-message summary { cursor:pointer; font-size:12px; color:var(--text-600); min-height:32px; display:flex; align-items:center; }
+.outreach-round-message p { white-space:pre-wrap; font-size:12px; margin:4px 0 0; max-width:48ch; }
+.outreach-round-facts a,.outreach-round .inline-notice a { color:inherit; text-decoration:underline; text-underline-offset:2px; }
+/* Subjects, titles and reasons wrap so the date and Gmail columns stay on screen. */
+.outreach-round .table td { white-space:normal; vertical-align:top; overflow-wrap:anywhere; min-width:10ch; }
+.outreach-round .table td.outreach-round-when { white-space:nowrap; overflow-wrap:normal; min-width:0; }

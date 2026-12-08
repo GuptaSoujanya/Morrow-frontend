@@ -6,7 +6,7 @@ import { pagination } from '../components/pagination.js';
 import { readQuery, writeQuery, pageNumber, choice } from '../url-state.js';
 import { selectControl } from '../components/controls.js';
 import { toast } from '../components/toast.js';
-import { workflow, isWorking, startDrafts, renderDraftWatch, gmailLink, mailbox, progressRows } from '../components/company-outreach.js';
+import { workflow, isWorking, startDrafts, renderDraftWatch, gmailLink, mailbox, progressRows, linkedinLabels } from '../components/company-outreach.js';
 
 export const researchLabels = {pending:'To research',researching:'Researching',found:'Found',partial:'Partial info',not_found:'Not found',failed:'Needs retry'};
 const fields={website:'Website',careers:'Careers page',hiring_manager:'Hiring contact',ceo:'CEO',cto:'CTO',location:'Location',industry:'Industry',about:'About',linkedin:'LinkedIn',size:'Company size'};
@@ -40,6 +40,13 @@ function draftDetails(item){
     draft.resume&&(draft.download_url||draft.state==='gmail')?h('div',{class:'company-attachment'},icon('file','icon icon-sm'),h('span',{text:`Resume attached: ${draft.resume}`})):null,
     gmailLink(draft.gmail_url)?h('a',{class:'btn',href:gmailLink(draft.gmail_url),target:'_blank',rel:'noopener noreferrer',text:'Open Gmail'}):null)));
 }
+function linkedinDetails(item){
+  const people=item.linkedin||[];
+  if(!people.length)return h('p',{class:'company-muted',text:'Nobody contacted on LinkedIn yet. Outreach connects with HR and a team lead here after the email.'});
+  return h('ul',{class:'company-jobs'},people.map(person=>h('li',{},url(person.profile_url)?h('a',{href:url(person.profile_url),target:'_blank',rel:'noopener noreferrer',text:person.name}):h('span',{text:person.name}),
+    h('p',{class:'company-muted',text:[person.title,linkedinLabels[person.state]||person.state].filter(Boolean).join(' · ')}),
+    ['uncertain','conversation','company_replied'].includes(person.state)&&person.why?h('p',{class:'company-muted',text:person.why}):null)));
+}
 function companyDetails(item){return h('div',{},Object.entries(fields).map(([key,label])=>{
   const values=valuesFor(item,key);return values.length?h('section',{class:'company-detail-section'},h('h3',{text:label}),values.map(entry=>h('div',{},['website','careers','linkedin'].includes(key)&&url(entry.value)?h('a',{class:'company-fact-link',href:url(entry.value),target:'_blank',rel:'noopener noreferrer',text:entry.value}):h('p',{text:entry.value}),source(entry)))):null;
 }),h('section',{class:'company-detail-section'},h('h3',{text:'Research notes'}),h('p',{class:'company-muted',text:date(item.updated_at)}),h('p',{text:item.notes||'No research notes yet.'}),h('p',{class:'company-muted',text:'Notes are AI-generated. Check the sources for individual facts.'})),item.error?h('p',{class:'company-draft-error',text:item.error}):null);}
@@ -58,7 +65,7 @@ function companyTable(items,controls){
     h('table',{class:'company-table is-outreach is-automatic'},h('thead',{},h('tr',{},h('th',{scope:'col',class:'company-col-select','aria-label':'Select companies'},h('label',{class:'company-check'},all)),
       ...[['Company','identity'],['Email','email'],['Phone','phone'],['Gmail draft','action']].map(([text,key])=>h('th',{scope:'col',class:`company-col-${key}`,text})))),
       h('tbody',{},items.map(item=>{
-        const state=workflow(item),working=isWorking(item),saved=(item.drafts||[]).filter(d=>d.state==='gmail'&&gmailLink(d.gmail_url));
+        const state=workflow(item),working=isWorking(item),saved=(item.drafts||[]).filter(d=>['gmail','sent'].includes(d.state)&&gmailLink(d.gmail_url));
         const finished=saved.length&&state.phase==='ready';
         const action=finished?h('a',{class:'company-create-button is-ready',href:saved.length===1?gmailLink(saved[0].gmail_url):mailbox(controls.outreach.sender),target:'_blank',rel:'noopener noreferrer',title:'Draft saved and verified in Gmail'},icon('check','icon icon-sm'),h('span',{text:'Open Gmail'})):
           h('button',{class:`company-create-button${working?' is-working':''}`,type:'button',disabled:working||controls.starting,onclick:()=>start(item)},h('span',{text:working?phaseLabels[state.phase]:'Create draft'}));
@@ -82,7 +89,7 @@ export function renderCompanies(id=''){
   const scope=accountRequestSignal(),selected=new Map();
   let data=null,timer,ticket=0,lastTable='',drawer=null,starting=false,activeIds=[],activeSince=0,activeRun='',progressTimer,reviewOpened=false;
   const body=h('div',{class:'company-body'},loadingState('Loading companies…')),footer=h('div',{class:'company-footer'}),count=h('span',{class:'company-total',role:'status'}),selectionBar=h('div',{class:'company-selection-bar'});
-  const title=h('h1',{text:'Companies'}),connection=h('a',{class:'company-connection',href:'#/connections',text:'Checking Gmail…'}),resumeLabel=h('span',{class:'outreach-resume'});
+  const title=h('h1',{text:'Companies'}),connection=h('a',{class:'company-connection',href:'#/connections',text:'Checking Gmail…'}),resumeLabel=h('span',{class:'outreach-resume'}),accountNote=h('span',{class:'company-account-note',text:'Drafts only. You review and send.'});
   const runPanel=h('section',{class:'outreach-run-panel',hidden:true,'aria-label':'Current draft workflow'});
   const refresh=h('button',{class:'company-icon-button',type:'button','aria-label':'Refresh companies',onclick:()=>load()},icon('refresh','icon icon-sm'));
   function selectOne(item,checked){if(checked&&selected.size>=50&&!selected.has(item.company_id))toast('Select up to 50 companies per run.','info');else if(checked)selected.set(item.company_id,item);else selected.delete(item.company_id);updateSelection();}
@@ -113,7 +120,7 @@ export function renderCompanies(id=''){
     const close=h('button',{class:'company-icon-button',type:'button','aria-label':'Close company details',onclick:()=>element.close()},icon('x','icon icon-sm'));
     const state=workflow(item);
     element.append(h('div',{class:'company-drawer-heading'},h('h2',{id:'company-drawer-name',text:item.name}),close),
-      h('div',{class:'company-drawer-content'},['failed','blocked'].includes(state.phase)?h('section',{class:'company-detail-section company-draft-problem'},h('h3',{text:'Draft not saved'}),h('p',{text:state.message})):null,contactDetails(item),h('section',{class:'company-detail-section'},h('h3',{text:'Email draft'}),draftDetails(item)),
+      h('div',{class:'company-drawer-content'},['failed','blocked'].includes(state.phase)?h('section',{class:'company-detail-section company-draft-problem'},h('h3',{text:'Draft not saved'}),h('p',{text:state.message})):null,contactDetails(item),h('section',{class:'company-detail-section'},h('h3',{text:'Email draft'}),draftDetails(item)),h('section',{class:'company-detail-section'},h('h3',{text:'LinkedIn'}),linkedinDetails(item)),
         h('details',{class:'company-detail-section'},h('summary',{text:'Company information & sources'}),companyDetails(item))));
     document.body.append(element);
     const escape=event=>{if(event.key==='Escape'&&!document.getElementById('confirm')?.open){event.preventDefault();element.close();}};
@@ -167,6 +174,7 @@ export function renderCompanies(id=''){
       const connected=data.outreach?.gmail_configured;
       connection.textContent=connected?`Gmail · ${data.outreach.sender}`:'Connect Google / Gmail';connection.classList.toggle('is-connected',!!connected);
       resumeLabel.textContent=data.outreach?.resume_ready?`Résumé: ${data.outreach.resume_name}`:'Add your PDF résumé in My profile & files';
+      accountNote.textContent=data.outreach?.sends_email?'Outreach sends emails from your Gmail, up to its daily limit.':'Drafts only. You review and send.';
       if(id)title.textContent=data.rows[0]?.name||'Company not found';
       contactSelect.setOptions(Object.entries(contactFilters).map(([value,label])=>({value,label:label+(data.contact_counts?' ('+data.contact_counts[value]+')':'')})));
       const labels=[filters.q?`Search: ${filters.q}`:null,filters.contact!=='all'?contactFilters[filters.contact]:null,filters.status!=='all'?researchLabels[filters.status]:null].filter(Boolean);
@@ -185,5 +193,5 @@ export function renderCompanies(id=''){
       h('header',{class:'company-directory-header'},h('div',{class:'company-page-title'},title,count),h('div',{class:'company-table-tools'},h('div',{class:'company-search'},icon('search','icon icon-sm'),search),filterButton,filterPopover,refresh)),
       h('p',{class:'company-workspace-hint',text:'Create draft finds the contact, writes your pitch, and attaches your résumé.'}),
       selectionBar,applied,runPanel,body,footer,
-      h('div',{class:'company-account-strip'},h('div',{class:'company-account-info'},connection,resumeLabel),h('span',{class:'company-account-note',text:'Drafts only. You review and send.'}))));
+      h('div',{class:'company-account-strip'},h('div',{class:'company-account-info'},connection,resumeLabel),accountNote)));
 }

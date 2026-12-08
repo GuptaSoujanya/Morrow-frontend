@@ -236,8 +236,9 @@ def test_bot_status_includes_each_parallel_run_and_ignores_completed_runs(monkey
     ('--only profile:linkedin', {'linkedin_profile'}),
     ('--only research:resume', {'research'}),
     ('--only research:companies', {'company_research'}),
+    ('--only outreach', {'outreach'}),
     ('--only brief:tech-news --only brief:papers', {'brief'}),
-    ('--skip apply --skip profile', {'learn', 'research', 'brief', 'company_research'}),
+    ('--skip apply --skip profile', {'learn', 'research', 'brief', 'company_research', 'outreach'}),
 ])
 def test_pipeline_inventory_matches_selected_stages_and_skips(monkeypatch, selection, expected):
     monkeypatch.setattr(dashboard.state, '_query', lambda *args: [])
