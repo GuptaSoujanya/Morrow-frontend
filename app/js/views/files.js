@@ -9,6 +9,8 @@ import { avatar, workspaceAvatar } from '../components/identity.js';
 import { avatarPickerButton } from '../components/avatar-picker.js';
 import {profileForm} from '../components/profile-form.js';
 import { icon } from '../icons.js';
+import { selectControl } from '../components/controls.js';
+import { pipelineCliOptions } from '../pipeline-cli.js';
 
 export const FILES = { profile: 'Your profile', answers: 'Screening answers', automation_answers: 'Agent answer sheet', company_sites: 'Company follow-ups', env: 'Settings' };
 const fileEndpoint = name => name === 'automation_answers' ? '/api/run/answers' : `/api/file?name=${encodeURIComponent(name)}`;
@@ -70,18 +72,42 @@ export function fileEditor(name, settings = false) {
     const groups=['Search & matching','Accounts','AI & tools','Automation','All settings'];
     S.settingGroup ||= 'Search & matching';
     const groupFor=key=>/PASSWORD|EMAIL|TOKEN|SECRET|CREDENTIAL|(?:^|_)KEY(?:_|$)/i.test(key)?'Accounts':/KEYWORDS|SCORE|LOCATION|EXPERIENCE|SALARY|JOB|SEARCH|TITLE/i.test(key)?'Search & matching':/LLM|CLAUDE|KIRO|MODEL|AI_|BACKEND|PROVIDER/i.test(key)?'AI & tools':'Automation';
-    lines.forEach((line, i) => {
-      const match = line.match(/^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=)(.*)$/);
+    const cliKey = 'PIPELINE_AI_CLI';
+    const cliIndex = lines.findLastIndex(line => /^\s*(?:export\s+)?PIPELINE_AI_CLI\s*=/.test(line));
+    // Render a missing preference without inserting an assignment until it is edited.
+    const settingLines = cliIndex < 0 ? [...lines, `${cliKey}=`] : lines;
+    settingLines.forEach((line, i) => {
+      const match = line.match(/^(\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=)(.*?)(\r?)$/);
       if (!match) return;
       const secret = /PASSWORD|TOKEN|SECRET|CREDENTIAL|(?:^|_)KEY(?:_|$)/i.test(match[2]);
-      const friendly=({MIN_SCORE:'Minimum match score',KEYWORDS:'Search keywords',NAUKRI_EMAIL:'Naukri email',NAUKRI_PASSWORD:'Naukri password',LOCATION:'Preferred location',MAX_APPLY_PER_DAY:'Daily application limit'})[match[2]]||match[2].toLowerCase().replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
-      const input = h('input', { class: 'input', type: secret ? 'password' : 'text', value: match[3], autocomplete: 'off', spellcheck: 'false', 'aria-label': `${friendly} (${match[2]})`, oninput: e => { lines[i] = match[1] + e.target.value; file.draft = lines.join('\n'); changed(); } });
+      const isCli = match[2] === cliKey;
+      if (isCli && cliIndex >= 0 && i !== cliIndex) return;
+      const friendly=({PIPELINE_AI_CLI:'Pipeline AI CLI',MIN_SCORE:'Minimum match score',KEYWORDS:'Search keywords',NAUKRI_EMAIL:'Naukri email',NAUKRI_PASSWORD:'Naukri password',LOCATION:'Preferred location',MAX_APPLY_PER_DAY:'Daily application limit'})[match[2]]||match[2].toLowerCase().replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());
+      const missing = isCli && cliIndex < 0;
+      const terminalNewline = missing && lines.at(-1) === '';
+      const index = terminalNewline ? i - 1 : i;
+      const ending = terminalNewline && lines.at(-2)?.endsWith('\r') ? '\r' : match[4];
+      const update = value => {
+        if (terminalNewline && lines.length === i) lines.push('');
+        lines[index] = match[1] + value + ending;
+        file.draft = lines.join('\n'); changed();
+      };
+      let input;
+      if (isCli) {
+        // Keep the assignment's whitespace, optional quotes and trailing comment.
+        const [, space, quote, value, suffix] = match[3].match(/^(\s*?)(["']?)(\S*?)\2(\s*(?:#.*)?)$/) || ['', '', '', match[3], ''];
+        input = selectControl({ label: friendly, options: pipelineCliOptions, value,
+          onChange: next => update(`${space}${quote}${next}${quote}${suffix}`) });
+      } else {
+        input = h('input', { class: 'input', type: secret ? 'password' : 'text', value: match[3], autocomplete: 'off', spellcheck: 'false', 'aria-label': `${friendly} (${match[2]})`, oninput: e => update(e.target.value) });
+      }
       const reveal = secret ? h('button', { class: 'btn', type: 'button', 'aria-label': `Show ${match[2]}`, onclick: () => {
         const show = input.type === 'password'; input.type = show ? 'text' : 'password';
         reveal.setAttribute('aria-label', `${show ? 'Hide' : 'Show'} ${match[2]}`); reveal.replaceChildren(icon(show ? 'eye-off' : 'eye'));
       } }, icon('eye')) : null;
-      rows.append(h('div', { class: 'setting-row', dataset: { search: match[2].toLowerCase().replaceAll('_',' '), group:groupFor(match[2]) } }, h('div',{class:'setting-label'},h('label', { class: 'field-label', text: friendly, for: `setting-${i}` }),h('span',{class:'field-hint',text:match[2]+(secret?' · Private, stored locally':'')})), h('div', { class: 'secret-row' }, input, reveal)));
-      input.id = `setting-${i}`;
+      const hint = isCli ? ' · Used by workflows, independently of the text backend.' : secret ? ' · Private, stored locally' : '';
+      rows.append(h('div', { class: 'setting-row', dataset: { search: match[2].toLowerCase().replaceAll('_',' '), group:groupFor(match[2]) } }, h('div',{class:'setting-label'},h('label', { class: 'field-label', text: friendly, for: `setting-${i}` }),h('span',{class:'field-hint',text:match[2]+hint})), h('div', { class: 'secret-row' }, input, reveal)));
+      (input.controlElement || input).id = `setting-${i}`;
     });
     const none = h('p', { class: 'panel-empty', text: 'No matching settings.', hidden: true });
     const tabs=h('div',{class:'settings-tabs',role:'group','aria-label':'Setting categories'});
