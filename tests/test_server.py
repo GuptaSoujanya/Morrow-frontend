@@ -1,6 +1,7 @@
 """Dashboard integration checks use only temporary files and never start the bots."""
 import importlib.util
 import json
+import shlex
 import sys
 import threading
 import http.client
@@ -406,3 +407,21 @@ def test_the_startup_bot_has_its_own_card_and_command():
     assert 'startups' in dashboard.BOT_IDS
     command = commands.startups_command({'limit': 5, 'dry_run': True})
     assert command.argv[-4:] == ('startup_bot', '--limit', '5', '--dry-run')
+
+
+@pytest.mark.parametrize('builder', [dashboard.commands.naukri_command, dashboard.board_command,
+                                     dashboard.commands.startups_command])
+@pytest.mark.parametrize('options', [{}, {'limit': ''}, {'limit': '5'}])
+def test_application_limit_override_in_command_and_preview(builder, options):
+    command = builder(options)
+    for args in (command.argv, shlex.split(command.shown)):
+        if options.get('limit'):
+            assert args[args.index('--limit') + 1] == '5'
+        else:
+            assert '--limit' not in args
+
+
+@pytest.mark.parametrize('limit', [True, False, -1, 0, 51, '2.5', 'NaN', 'all'])
+def test_startup_limit_rejects_invalid_override(limit):
+    with pytest.raises(ValueError, match='limit'):
+        dashboard.commands.startups_command({'limit': limit})

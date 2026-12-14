@@ -124,7 +124,10 @@ def pipeline_command(o, save=False):
 
 def startups_command(o, save=False):
     """The startup bot: YC and Hacker News jobs, applied on their own sites or drafted by email."""
-    args = ['-m', 'startup_bot', '--limit', number(o, 'limit', 1, 50) or '10']
+    args = ['-m', 'startup_bot']
+    limit = number(o, 'limit', 1, 50)
+    if limit is not None:
+        args += ['--limit', limit]
     for key in ('dry_run', 'no_tailor', 'headless'):
         if server._on(o, key):
             args += ['--' + key.replace('_', '-')]
