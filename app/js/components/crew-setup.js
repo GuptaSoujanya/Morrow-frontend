@@ -72,15 +72,15 @@ export function crewSetup(bots, onChange = () => {}, { forms = S.forms } = {}) {
     optional.append(
       inputField('naukri', 'keywords', 'Keywords', 'Leave blank to use your saved search keywords.', { placeholder: 'e.g. AI Engineer' }),
       inputField('naukri', 'location', 'Location', 'Leave blank to use your saved location.', { placeholder: 'e.g. Bengaluru' }),
-      inputField('naukri', 'limit', 'Naukri job limit', 'How many jobs to consider. Leave blank for no limit.',
-        { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'No limit' }),
+      inputField('naukri', 'limit', 'Naukri job limit', 'Leave blank to use your saved preferences. A number caps applications this run across Naukri and company sites combined.',
+        { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'Use saved limit' }),
     );
   }
   const boards = bots.filter(bot => (bot.action || bot.id) === 'boards' && bot.mode !== 'profile');
   if (hasAction('startups')) {
     optional.append(inputField('startups', 'limit', 'Startup job limit',
-      'How many YC and Hacker News jobs to consider. Leave blank to use 10.',
-      { type:'number', min:1, max:50, step:1, inputmode:'numeric', placeholder:'10' }));
+      'Leave blank to use your saved preferences. Enter 1–50 to cap YC and Hacker News jobs for this run.',
+      { type:'number', min:1, max:50, step:1, inputmode:'numeric', placeholder:'Use saved limit' }));
   }
   if (boards.length) {
     optional.append(inputField('boards', 'limit', 'Application limit per board',

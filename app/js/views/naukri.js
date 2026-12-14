@@ -19,7 +19,7 @@ export function renderNaukri() {
         { class: "form-grid" },
         field("Keywords", textInput("naukri", "keywords", { placeholder: "e.g. AI Engineer" }), "Leave blank to use keywords from your saved preferences."),
         field("Location", textInput("naukri", "location", { placeholder: "e.g. Bengaluru" }), "Leave blank to use the location in your saved preferences."),
-        field("Limit", textInput("naukri", "limit", { placeholder: "e.g. 20", type: "number", inputmode: "numeric" }), "How many jobs to consider this run; leave blank for no limit."),
+        field("Limit", textInput("naukri", "limit", { placeholder: "Use saved limit", type: "number", inputmode: "numeric" }), "Leave blank to use your saved preferences. A number caps applications this run across Naukri and company sites combined."),
       ),
       h("details", { class: "run-details" },
         h("summary", { text: "Advanced matching options" }),
