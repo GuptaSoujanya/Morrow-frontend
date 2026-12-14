@@ -39,24 +39,6 @@ from connections import ConnectionService, ConnectionError
 import runner_setup
 import user_repo
 
-STUDIO_API = ROOT.parent / 'studio' / 'api' / 'studio_api.py'
-_studio_module = None
-
-
-def studio_hook(handler):
-    """Private /studio area, present only on machines that have the studio folder next to this checkout."""
-    global _studio_module
-    if not STUDIO_API.is_file():
-        return False
-    if _studio_module is None:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location('morrow_studio_api', STUDIO_API)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        _studio_module = module
-    return _studio_module.handle(handler)
-
-
 DJ_API = ROOT.parent / 'dj' / 'api' / 'dj_api.py'
 _dj_module = None
 
@@ -564,8 +546,6 @@ class DashboardHandler(server.Handler):
 
     def do_GET(self):
         url = urlsplit(self.path)
-        if (url.path == '/studio' or url.path.startswith('/studio/')) and studio_hook(self):
-            return
         if (url.path == '/dj' or url.path.startswith('/dj/')) and dj_hook(self):
             return
         if (url.path == '/freelance' or url.path.startswith('/freelance/')) and freelance_hook(self):
@@ -745,8 +725,6 @@ class DashboardHandler(server.Handler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path.startswith('/studio/') and studio_hook(self):
-            return
         if path.startswith('/dj/') and dj_hook(self):
             return
         if path.startswith('/freelance/') and freelance_hook(self):
