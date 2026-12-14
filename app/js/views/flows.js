@@ -10,6 +10,7 @@ import { confirmDialog } from '../components/dialog.js';
 import { setConsoleSize } from '../components/console.js';
 import { field, selectInput, textInput, toggle, previewBox, runButton, quickButton, liveRunConfirm, schedulePreview, updateRunButtons } from '../forms.js';
 import { stageChoices, stageName } from './automations.js';
+import { pipelineCliOptions } from '../pipeline-cli.js';
 
 const choices = entries => entries.map(([value, label]) => ({ value, label }));
 const localDay = () => { const now = new Date(); return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'); };
@@ -232,7 +233,7 @@ export function renderPipeline(group = '') {
     field('Stages to run', selectInput('pipeline', 'group', choices([['', 'All stages'], ['profile', 'All profile updates'], ['apply', 'All applications'], ['brief', 'All daily briefing agents'], ['research', 'All research'], ...stageChoices]), '')),
     toggle('pipeline', 'dry_run', 'Practice run', 'Browser steps use dry-run mode. Learning and research can still use your AI CLI. Practice runs do not save checkpoint progress.'),
     h('details', { class: 'flow-advanced' }, h('summary', { text: 'Advanced settings' }),
-      field('AI CLI', selectInput('pipeline', 'cli', choices([['', 'Use configured CLI'], ['both', 'Claude & Kiro'], ['claude', 'Claude'], ['kiro', 'Kiro']]), '')),
+      field('Pipeline AI CLI', selectInput('pipeline', 'cli', [{ value: '', label: 'Use configured CLI' }, ...pipelineCliOptions], ''), 'Overrides the saved pipeline CLI for this run only.'),
       field('Research agents', textInput('pipeline', 'agents', { type: 'number', min: 1, max: 8, placeholder: 'Use configured count' })),
       field('Skip stages', selectInput('pipeline', 'skip', choices([['', 'Do not skip'], ['profile', 'Profile updates'], ['apply', 'Applications'], ['brief', 'Daily briefing'], ['research', 'Research'], ['learn', 'Learning']]), '')),
       field('Bots at once', textInput('pipeline', 'bots', { type: 'number', min: 1, max: 6, placeholder: 'One after another' })),

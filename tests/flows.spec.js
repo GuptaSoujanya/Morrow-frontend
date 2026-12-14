@@ -122,6 +122,54 @@ test.beforeAll(async ({ baseURL }) => {
   await mkdir('artifacts/flows', { recursive: true });
 });
 
+test('Pipeline AI CLI saves only the pipeline preference and reloads the saved selection', async ({ page, fixture }, testInfo) => {
+  const original = 'LLM_BACKEND=codex-cli\nexport PIPELINE_AI_CLI="kiro"  # workflow default\n';
+  let text = original;
+  const writes = [];
+  await page.route('**/api/file?name=env', route => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: { text, revision: writes.length ? 'r2' : 'r1', path: '.env' } });
+    const body = route.request().postDataJSON();
+    writes.push(body); text = body.text;
+    return route.fulfill({ json: { revision: 'r2' } });
+  });
+  await page.goto('/#/setup');
+  await page.getByRole('button', { name: 'AI & tools' }).click();
+  const cli = page.getByRole('combobox', { name: 'Pipeline AI CLI', exact: true });
+  const save = page.getByRole('button', { name: 'Save changes', exact: true });
+  await expect(save).toBeDisabled();
+  await page.locator('.settings-list').screenshot({ path: testInfo.outputPath('preferences.png'), animations: 'disabled' });
+  await expect(cli).toHaveText('Kiro CLI');
+  await cli.click();
+  await expect(page.getByRole('option', { name: 'Claude & Kiro' })).toBeVisible();
+  await page.getByRole('option', { name: 'Claude CLI', exact: true }).click();
+  await save.click();
+  expect(writes).toEqual([]);
+  await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => writes).toEqual([{ name: 'env', text: original.replace('"kiro"', '"claude"'), revision: 'r1' }]);
+  await page.reload();
+  await page.getByRole('button', { name: 'AI & tools' }).click();
+  await expect(cli).toHaveText('Claude CLI');
+  await expect(save).toBeDisabled();
+  await page.locator('.settings-list').screenshot({ path: testInfo.outputPath('saved-claude.png'), animations: 'disabled' });
+  expect(fixture.runs).toEqual([]);
+});
+
+test('Pipeline AI CLI inherits the configured CLI unless a workflow override is confirmed', async ({ page, fixture }) => {
+  await fixture.open();
+  await page.getByText('Advanced settings', { exact: true }).click();
+  const cli = page.getByRole('combobox', { name: 'Pipeline AI CLI', exact: true });
+  await expect(cli).toHaveText('Use configured CLI');
+  await expect.poll(() => fixture.previews.at(-1)?.options.cli).toBe('');
+  await cli.click();
+  await page.getByRole('option', { name: 'Claude CLI', exact: true }).click();
+  await page.getByRole('button', { name: 'Run configured flow' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('--cli claude');
+  expect(fixture.runs).toEqual([]);
+  await dialog.getByRole('button', { name: 'Run it' }).click();
+  await expect.poll(() => fixture.runs.at(-1)?.options.cli).toBe('claude');
+});
+
 test('YC and startup applications have a clear stage label and an exact run selection', async ({ page, fixture }) => {
   Object.assign(fixture.data[DAY].stages[2], { name: 'apply:startups', retry: recovery(DAY, ['apply:startups']) });
   fixture.data[DAY].resume = recovery(DAY, ['profile:naukri', 'apply:startups']);

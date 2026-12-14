@@ -375,7 +375,7 @@ test('new controls preview exact CLI options without running bots',async({page})
   await page.getByText('Advanced settings', {exact:true}).click();
   await page.getByLabel('Rerun selected completed stages').check();
   await page.getByLabel('Research agents').fill('3');
-  await choose(page,'AI CLI','kiro');
+  await choose(page,'Pipeline AI CLI','kiro');
   await expect(page.locator('.preview')).toContainText('--only brief:papers --dry-run --redo --cli kiro --agents 3');
   await choose(page,'Stages to run','');
   await expect(page.locator('.preview')).toContainText('Select a stage or group');
@@ -420,7 +420,8 @@ test('launchpad search and avatar shortcuts open the right workspace controls',a
 
 test('custom dropdown supports keyboard selection, typeahead, dismissal and accessible states',async({page})=>{
   await page.goto('/#/pipeline');
-  const control=page.getByRole('combobox',{name:'AI CLI',exact:true});
+  await page.getByText('Advanced settings', {exact:true}).click();
+  const control=page.getByRole('combobox',{name:'Pipeline AI CLI',exact:true});
   await control.focus();await page.keyboard.press('ArrowDown');
   await expect(control).toHaveAttribute('aria-expanded','true');
   await page.keyboard.press('End');await page.keyboard.press('Enter');
