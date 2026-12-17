@@ -122,7 +122,7 @@ test.beforeAll(async ({ baseURL }) => {
   await mkdir('artifacts/flows', { recursive: true });
 });
 
-test('Pipeline AI CLI saves only the pipeline preference and reloads the saved selection', async ({ page, fixture }, testInfo) => {
+test('Pipeline AI CLI shows Codex without rewriting the legacy preference when another setting is saved', async ({ page, fixture }, testInfo) => {
   const original = 'LLM_BACKEND=codex-cli\nexport PIPELINE_AI_CLI="kiro"  # workflow default\n';
   let text = original;
   const writes = [];
@@ -134,40 +134,38 @@ test('Pipeline AI CLI saves only the pipeline preference and reloads the saved s
   });
   await page.goto('/#/setup');
   await page.getByRole('button', { name: 'AI & tools' }).click();
-  const cli = page.getByRole('combobox', { name: 'Pipeline AI CLI', exact: true });
+  const cli = page.getByRole('textbox', { name: 'Pipeline AI CLI', exact: true });
   const save = page.getByRole('button', { name: 'Save changes', exact: true });
   await expect(save).toBeDisabled();
   await page.locator('.settings-list').screenshot({ path: testInfo.outputPath('preferences.png'), animations: 'disabled' });
-  await expect(cli).toHaveText('Kiro CLI');
-  await cli.click();
-  await expect(page.getByRole('option', { name: 'Claude & Kiro' })).toBeVisible();
-  await page.getByRole('option', { name: 'Claude CLI', exact: true }).click();
+  await expect(cli).toHaveValue('Codex CLI');
+  await expect(cli).not.toBeEditable();
+  await page.getByRole('textbox', { name: /\(LLM_BACKEND\)/ }).fill('none');
   await save.click();
   expect(writes).toEqual([]);
   await page.getByRole('dialog').getByRole('button', { name: 'Save changes' }).click();
-  await expect.poll(() => writes).toEqual([{ name: 'env', text: original.replace('"kiro"', '"claude"'), revision: 'r1' }]);
+  await expect.poll(() => writes).toEqual([{ name: 'env', text: original.replace('LLM_BACKEND=codex-cli', 'LLM_BACKEND=none'), revision: 'r1' }]);
   await page.reload();
   await page.getByRole('button', { name: 'AI & tools' }).click();
-  await expect(cli).toHaveText('Claude CLI');
+  await expect(cli).toHaveValue('Codex CLI');
+  await expect(page.getByRole('textbox', { name: /\(LLM_BACKEND\)/ })).toHaveValue('none');
   await expect(save).toBeDisabled();
-  await page.locator('.settings-list').screenshot({ path: testInfo.outputPath('saved-claude.png'), animations: 'disabled' });
+  await page.locator('.settings-list').screenshot({ path: testInfo.outputPath('saved-codex.png'), animations: 'disabled' });
   expect(fixture.runs).toEqual([]);
 });
 
-test('Pipeline AI CLI inherits the configured CLI unless a workflow override is confirmed', async ({ page, fixture }) => {
+test('Daily Flow previews and confirms Codex in practice mode without a provider override', async ({ page, fixture }) => {
   await fixture.open();
   await page.getByText('Advanced settings', { exact: true }).click();
-  const cli = page.getByRole('combobox', { name: 'Pipeline AI CLI', exact: true });
-  await expect(cli).toHaveText('Use configured CLI');
-  await expect.poll(() => fixture.previews.at(-1)?.options.cli).toBe('');
-  await cli.click();
-  await page.getByRole('option', { name: 'Claude CLI', exact: true }).click();
+  await expect(page.getByRole('combobox', { name: 'Pipeline AI CLI', exact: true })).toHaveCount(0);
+  await expect(page.locator('.flow-config')).toContainText('Daily Flow uses Codex CLI');
+  await expect.poll(() => fixture.previews.at(-1)?.options).toMatchObject({ command: 'run', cli: 'codex' });
   await page.getByRole('button', { name: 'Run configured flow' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('--cli claude');
+  await expect(dialog).toContainText('--cli codex');
   expect(fixture.runs).toEqual([]);
   await dialog.getByRole('button', { name: 'Run it' }).click();
-  await expect.poll(() => fixture.runs.at(-1)?.options.cli).toBe('claude');
+  await expect.poll(() => fixture.runs.at(-1)?.options).toMatchObject({ command: 'run', cli: 'codex', dry_run: true, date: DAY });
 });
 
 test('YC and startup applications have a clear stage label and an exact run selection', async ({ page, fixture }) => {
@@ -195,7 +193,7 @@ test('failed steps explain the last cause and corrective action, then retry only
   await expect(dialog).toContainText(`--date ${DAY} --only profile:naukri`);
   expect(fixture.runs).toEqual([]);
   await dialog.getByRole('button', { name: 'Retry stage', exact: true }).click();
-  await expect.poll(() => fixture.runs).toEqual([{ action: 'pipeline', options: resumeOptions(DAY, ['profile:naukri']) }]);
+  await expect.poll(() => fixture.runs).toEqual([{ action: 'pipeline', options: { ...resumeOptions(DAY, ['profile:naukri']), cli: 'codex' } }]);
 });
 
 test('resume keeps the historical date and unfinished stages while ignoring new-run reset settings', async ({ page, fixture }) => {
@@ -215,7 +213,7 @@ test('resume keeps the historical date and unfinished stages while ignoring new-
   expect(fixture.runs).toEqual([]);
   await page.getByRole('button', { name: 'Resume workflow', exact: true }).click();
   await dialog.getByRole('button', { name: 'Resume workflow', exact: true }).click();
-  await expect.poll(() => fixture.runs).toEqual([{ action: 'pipeline', options: resumeOptions(DAY, ['profile:naukri', 'brief:goal']) }]);
+  await expect.poll(() => fixture.runs).toEqual([{ action: 'pipeline', options: { ...resumeOptions(DAY, ['profile:naukri', 'brief:goal']), cli: 'codex' } }]);
 });
 
 test('progress is rechecked after confirmation so another active run cannot be resumed twice', async ({ page, fixture }) => {

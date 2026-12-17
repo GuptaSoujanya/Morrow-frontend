@@ -10,7 +10,7 @@ import { confirmDialog } from '../components/dialog.js';
 import { setConsoleSize } from '../components/console.js';
 import { field, selectInput, textInput, toggle, previewBox, runButton, quickButton, liveRunConfirm, schedulePreview, updateRunButtons } from '../forms.js';
 import { stageChoices, stageName } from './automations.js';
-import { pipelineCliOptions } from '../pipeline-cli.js';
+import { pipelineCli, pipelineCliLabel } from '../pipeline-cli.js';
 
 const choices = entries => entries.map(([value, label]) => ({ value, label }));
 const localDay = () => { const now = new Date(); return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'); };
@@ -21,9 +21,9 @@ let disposeCurrent;
 
 function recoveryOptions(recovery, date) {
   const source = recovery.options || {};
-  const options = { command: 'continue', date, dry_run: false };
+  const options = { command: 'continue', date, dry_run: source.dry_run ?? false, cli: pipelineCli };
   // Resume is deliberately separate from the configurable new-run form.
-  for (const key of ['groups', 'group', 'cli', 'agents', 'bots', 'containers']) {
+  for (const key of ['groups', 'group', 'agents', 'bots', 'containers']) {
     if (source[key] !== undefined) options[key] = structuredClone(source[key]);
   }
   return options;
@@ -42,6 +42,8 @@ export function renderPipeline(group = '') {
   } else if (!group) S.pipelineRouteArg = '';
   S.flowDate = selectedDate;
   S.forms.pipeline.date = selectedDate;
+  S.forms.pipeline.command = 'run';
+  S.forms.pipeline.cli = pipelineCli;
 
   const current = () => !closed && !scope.aborted && page.isConnected;
   const feedback = h('div', { class: 'flow-feedback' });
@@ -192,7 +194,7 @@ export function renderPipeline(group = '') {
             h('div', { class: 'flow-step-line' },
               h('span', { class: 'flow-step-number', 'aria-hidden': 'true' }, state === 'done' ? icon('check', 'icon icon-sm') : String(stage.index + 1).padStart(2, '0')),
               h('div', { class: 'flow-step-copy' }, h('strong', { text: stageName(stage.name) }), h('p', { text: `${stage.attempts || 0} attempts${timestamp(stage.finished_at || stage.started_at || stage.at) ? ' · ' + timestamp(stage.finished_at || stage.started_at || stage.at) : ''}` })),
-              h('span', { class: 'flow-step-status', text: stage.queued && state === 'pending' ? 'Queued' : stateNames[state] || state })),
+              h('span', { class: 'flow-step-status', text: stage.in_plan === false ? `History · ${stateNames[state] || state}` : stage.queued && state === 'pending' ? 'Queued' : stateNames[state] || state })),
             stage.attention ? h('details', { class: 'flow-step-help', dataset: { flowDetail: `help:${stage.name}` } },
               h('summary', { dataset: { flowFocus: `help:${stage.name}` }, text: stage.attention.title || 'What needs attention?' }),
               fixInstructions(stage.attention, stage.last_error), h('div', { class: 'flow-recovery-actions' }, recoveryButton(stage.retry, stage.name), activityButton())) : null);
@@ -222,18 +224,17 @@ export function renderPipeline(group = '') {
       h('h3', { text: latest.resolved_at ? 'This issue was resolved by a later successful run.' : latest.attention?.title || 'Review this step before continuing.' }),
       fixInstructions(latest.resolved_at ? null : latest.attention, latest),
       !latest.resolved_at ? h('div', { class: 'flow-recovery-actions' }, latestStage ? recoveryButton(latestStage.retry, latestStage.name) : null, activityButton()) : null) : null;
-    progress.replaceChildren(hero, ...(errorPanel ? [errorPanel] : []), panel('Workflow stages', { sub: `Saved progress for ${data.date}. Each stage can be retried after its issue is fixed.` }, stages.length ? timeline(stages) : empty('No stages have been recorded for this date.')));
+    progress.replaceChildren(hero, ...(errorPanel ? [errorPanel] : []), panel('Workflow stages', { sub: `Saved progress for ${data.date}. Only unfinished stages in the plan can be retried.` }, stages.length ? timeline(stages) : empty('No stages have been recorded for this date.')));
     for (const node of progress.querySelectorAll('details[data-flow-detail]')) if (open.has(node.dataset.flowDetail)) node.open = open.get(node.dataset.flowDetail);
     if (focus) [...progress.querySelectorAll('[data-flow-focus]')].find(node => node.dataset.flowFocus === focus)?.focus({ preventScroll: true });
     savedDates.replaceChildren(...(data.available_dates || []).filter(day => day !== selectedDate).slice(0, 6).map(day => h('button', { class: 'flow-date-link', type: 'button', text: day, onclick: () => changeDate(day) })));
     updateActions();
   }
 
-  const configuration = panel('Configure a run', { cls: 'flow-config', sub: 'For new work or a deliberate rerun. Resume uses recorded settings when available.' },
+  const configuration = panel('Configure a run', { cls: 'flow-config', sub: `Daily Flow uses ${pipelineCliLabel} for research and text tasks. This does not change the tools used for browser takeover or code autofix.` },
     field('Stages to run', selectInput('pipeline', 'group', choices([['', 'All stages'], ['profile', 'All profile updates'], ['apply', 'All applications'], ['brief', 'All daily briefing agents'], ['research', 'All research'], ...stageChoices]), '')),
-    toggle('pipeline', 'dry_run', 'Practice run', 'Browser steps use dry-run mode. Learning and research can still use your AI CLI. Practice runs do not save checkpoint progress.'),
+    toggle('pipeline', 'dry_run', 'Practice run', `Browser steps use dry-run mode. Learning and research can still use ${pipelineCliLabel}. Practice runs do not save checkpoint progress.`),
     h('details', { class: 'flow-advanced' }, h('summary', { text: 'Advanced settings' }),
-      field('Pipeline AI CLI', selectInput('pipeline', 'cli', [{ value: '', label: 'Use configured CLI' }, ...pipelineCliOptions], ''), 'Overrides the saved pipeline CLI for this run only.'),
       field('Research agents', textInput('pipeline', 'agents', { type: 'number', min: 1, max: 8, placeholder: 'Use configured count' })),
       field('Skip stages', selectInput('pipeline', 'skip', choices([['', 'Do not skip'], ['profile', 'Profile updates'], ['apply', 'Applications'], ['brief', 'Daily briefing'], ['research', 'Research'], ['learn', 'Learning']]), '')),
       field('Bots at once', textInput('pipeline', 'bots', { type: 'number', min: 1, max: 6, placeholder: 'One after another' })),

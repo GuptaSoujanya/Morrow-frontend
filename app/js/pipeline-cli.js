@@ -1,5 +1,2 @@
-export const pipelineCliOptions = [
-  { value: 'both', label: 'Both (Claude & Kiro)' },
-  { value: 'claude', label: 'Claude CLI' },
-  { value: 'kiro', label: 'Kiro CLI' },
-];
+export const pipelineCli = 'codex';
+export const pipelineCliLabel = 'Codex CLI';

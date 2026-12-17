@@ -375,8 +375,7 @@ test('new controls preview exact CLI options without running bots',async({page})
   await page.getByText('Advanced settings', {exact:true}).click();
   await page.getByLabel('Rerun selected completed stages').check();
   await page.getByLabel('Research agents').fill('3');
-  await choose(page,'Pipeline AI CLI','kiro');
-  await expect(page.locator('.preview')).toContainText('--only brief:papers --dry-run --redo --cli kiro --agents 3');
+  await expect(page.locator('.preview')).toContainText('--only brief:papers --dry-run --redo --cli codex --agents 3');
   await choose(page,'Stages to run','');
   await expect(page.locator('.preview')).toContainText('Select a stage or group');
   await expect(page.getByRole('button',{name:'Run configured flow',exact:true})).toBeDisabled();
@@ -421,14 +420,14 @@ test('launchpad search and avatar shortcuts open the right workspace controls',a
 test('custom dropdown supports keyboard selection, typeahead, dismissal and accessible states',async({page})=>{
   await page.goto('/#/pipeline');
   await page.getByText('Advanced settings', {exact:true}).click();
-  const control=page.getByRole('combobox',{name:'Pipeline AI CLI',exact:true});
+  const control=page.getByRole('combobox',{name:'Skip stages',exact:true});
   await control.focus();await page.keyboard.press('ArrowDown');
   await expect(control).toHaveAttribute('aria-expanded','true');
   await page.keyboard.press('End');await page.keyboard.press('Enter');
-  await expect(control).toHaveAttribute('data-value','kiro');
+  await expect(control).toHaveAttribute('data-value','learn');
   await expect(control).toBeFocused();
-  await control.click();await page.keyboard.type('claude');await page.keyboard.press('Enter');
-  await expect(control).toHaveAttribute('data-value','claude');
+  await control.click();await page.keyboard.type('research');await page.keyboard.press('Enter');
+  await expect(control).toHaveAttribute('data-value','research');
   await control.click();
   const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa']).analyze();
   expect(audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
