@@ -4,11 +4,8 @@ import math
 import re
 from urllib.parse import urlsplit
 from web import server, state
+from web.runner import STAGES
 
-BOARDS = ('naukri', 'hirist', 'instahyre', 'cutshort', 'wellfound')
-STAGES = ('learn', 'research:resume', 'research:companies', 'outreach', 'diagnose', 'autofix', 'leads:mail', 'profile:linkedin',
-          'apply:startups', *(f'{group}:{board}' for group in ('inbox', 'profile', 'apply') for board in BOARDS),
-          *(f'brief:{key}' for key in ('goal','system-design','papers','tech-news','companies','repositories')))
 GROUPS = ('', 'learn', 'study', 'inbox', 'leads', 'profile', 'apply', 'brief', 'research', *STAGES)
 
 
@@ -67,6 +64,13 @@ def cold_email_command(o, save=False):
     return state.py('Recruiter email · '+('preview' if server._on(o,'dry_run') else 'save drafts'),*args)
 
 
+def pipeline_cli(value):
+    # Older dashboards and checkpoints used these three provider choices.
+    if value not in (None, '', 'both', 'claude', 'kiro', 'codex'):
+        raise ValueError('Daily Flow uses Codex CLI.')
+    return 'codex'
+
+
 def pipeline_command(o, save=False):
     command=str(o.get('command') or 'continue')
     if command not in ('continue','run','status','check','learn','study'): raise ValueError('Choose a supported pipeline command.')
@@ -91,10 +95,7 @@ def pipeline_command(o, save=False):
     if server._on(o,'done') and command != 'learn': raise ValueError('Mark done is only available for learning.')
     for key in ('dry_run','redo','fresh','done'):
         if server._on(o,key): args.append('--'+key.replace('_','-'))
-    cli=server._text(o,'cli')
-    if cli:
-        if cli not in ('both','claude','kiro'): raise ValueError('Choose Claude, Kiro, or both.')
-        args += ['--cli',cli]
+    args += ['--cli', pipeline_cli(o.get('cli'))]
     agents=number(o,'agents',1,8)
     if agents is not None: args += ['--agents',agents]
     bots=number(o,'bots',1,6)

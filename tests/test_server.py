@@ -179,7 +179,7 @@ def test_board_command_is_bounded_and_does_not_shell_interpolate():
 
 def test_pipeline_only_accepts_supported_groups():
     cmd = dashboard.pipeline_command({'group': 'apply', 'dry_run': True})
-    assert cmd.argv[1:] == ('-m', 'pipeline', 'continue', '--only', 'apply', '--dry-run')
+    assert cmd.argv[1:] == ('-m', 'pipeline', 'continue', '--only', 'apply', '--dry-run', '--cli', 'codex')
     with pytest.raises(ValueError): dashboard.pipeline_command({'group': '--shell'})
     with pytest.raises(ValueError): dashboard.pipeline_command({'command': 'delete'})
 

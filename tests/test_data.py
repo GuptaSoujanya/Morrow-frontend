@@ -106,16 +106,21 @@ def test_extended_command_flags_reach_the_real_modules():
     mail=commands.cold_email_command({'to':'person@example.com','company':'A; echo unsafe','dry_run':True})
     assert 'A; echo unsafe' in mail.argv and '--dry-run' in mail.argv
     flow=commands.pipeline_command({'group':'brief:papers','redo':True,'dry_run':True,'agents':'3','cli':'kiro','date':'2026-10-22','skip':'profile,apply'})
-    assert '--only' in flow.argv and 'brief:papers' in flow.argv and '--redo' in flow.argv and flow.argv.count('--skip')==2
+    assert flow.argv[1:] == ('-m', 'pipeline', 'continue', '--only', 'brief:papers', '--skip', 'profile', '--skip', 'apply',
+                             '--dry-run', '--redo', '--cli', 'codex', '--agents', '3', '--date', '2026-10-22')
     assert '--done' in commands.pipeline_command({'command':'learn','done':True}).argv
     assert commands.pipeline_command({'bots':'3'}).argv[-2:]==('--bots','3')
-    assert commands.pipeline_command({'containers':True,'dry_run':True}).argv[-3:]==('--dry-run','--containers','--no-watch')
+    assert commands.pipeline_command({'containers':True,'dry_run':True}).argv[-5:]==('--dry-run','--cli','codex','--containers','--no-watch')
+
+@pytest.mark.parametrize('cli', ['', 'both', 'claude', 'kiro', 'codex'])
+def test_pipeline_provider_in_old_and_new_requests(cli):
+    assert commands.pipeline_command({'cli': cli}).argv[1:] == ('-m', 'pipeline', 'continue', '--cli', 'codex')
 
 @pytest.mark.parametrize('fn,options',[
     (commands.naukri_command,{'min_score':'nan'}),(commands.naukri_command,{'max_days_old':'1.5'}),
     (commands.naukri_command,{'llm_backend':'shell'}),(commands.cold_email_command,{'to':'not email'}),
     (commands.cold_email_command,{'url':'javascript:alert(1)'}),(commands.cold_email_command,{'limit':0}),
-    (commands.pipeline_command,{'redo':True}),(commands.pipeline_command,{'agents':9}),
+    (commands.pipeline_command,{'cli':'shell'}),(commands.pipeline_command,{'redo':True}),(commands.pipeline_command,{'agents':9}),
     (commands.pipeline_command,{'date':'tomorrow'}),(commands.pipeline_command,{'skip':['shell']}),
     (commands.pipeline_command,{'command':'run','done':True}),
     (commands.pipeline_command,{'bots':7}),(commands.pipeline_command,{'containers':True,'bots':2}),
