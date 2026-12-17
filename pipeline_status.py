@@ -15,6 +15,7 @@ import shlex
 
 import commands
 from common.pipeline_diagnostics import sanitize_detail
+from web.runner import selected_pipeline_stages
 
 QUIET_AFTER_SECONDS = 15 * 60
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
@@ -84,11 +85,11 @@ def attention_for(message, *, kind="failed"):
         kind, title = "usage_limit", "Check the provider limit"
         explanation = "The provider reported a usage or request limit. Retrying immediately may fail again."
         steps = ["Check the provider's stated reset time or available usage.",
-                 "Wait until access is available, then retry. Your Morrow plan does not add Claude or Kiro usage."]
-    elif re.search(r"claude|kiro|anthropic|ai cli", text) and re.search(r"auth|log.?in|sign.?in|expired|credential|token|not installed|not found", text):
+                 "Wait until access is available, then retry. Your Morrow plan does not add provider usage."]
+    elif re.search(r"codex|claude|kiro|anthropic|ai cli", text) and re.search(r"auth|log.?in|sign.?in|expired|credential|token|not installed|not found", text):
         kind, title = "ai_auth", "Reconnect your AI tool"
         explanation = "The error points to the configured AI tool's installation or authentication."
-        steps = ["Check that your selected Claude or Kiro CLI is installed on the computer running the workflow.",
+        steps = ["Check that the AI tool named in the error is installed where this step runs.",
                  "Sign in through that tool using your own account, then retry this step."]
         action = {"label": "Open preferences", "href": "#/setup"}
     elif re.search(r"sign.?in|signed out|log.?in|session expired|authentication|unauthorized|\b401\b|password", text):
@@ -142,12 +143,7 @@ def _runs(snapshot, day, today):
         if isinstance(resources, list):
             names = {item[6:] for item in resources if isinstance(item, str) and item.startswith("stage:")}
         else:
-            only = [tokens[i + 1] for i, token in enumerate(tokens[:-1]) if token == "--only"]
-            skip = [tokens[i + 1] for i, token in enumerate(tokens[:-1]) if token == "--skip"]
-            if subcommand == "learn":
-                only = ["learn"]
-            hit = lambda name, groups: any(name == group or name.startswith(group + ":") for group in groups)
-            names = {name for name in commands.STAGES if (not only or hit(name, only)) and not hit(name, skip)}
+            names = selected_pipeline_stages(subcommand, tokens)
         result.append(({**run, "_practice": "--dry-run" in tokens}, names))
     return result
 
@@ -157,13 +153,16 @@ def _options(day, names, saved):
     if saved is not None:
         if not isinstance(saved, dict):
             raise ValueError("Saved settings could not be read.")
-        for key in ("cli", "agents", "bots", "containers"):
+        for key in ("cli", "dry_run", "agents", "bots", "containers"):
             if key in saved:
                 options[key] = saved[key]
         if options.get("containers") is True:
             options.pop("bots", None)
         elif "containers" in options and type(options["containers"]) is not bool:
             raise ValueError("Saved container settings could not be read.")
+    if type(options["dry_run"]) is not bool:
+        raise ValueError("Saved practice mode could not be read.")
+    options["cli"] = commands.pipeline_cli(options.get("cli"))
     commands.pipeline_command(options)
     return options
 
@@ -213,6 +212,7 @@ def read_status(root, selected_day=None, snapshot=None, *, now=None, pid_alive=N
     except (ValueError, OSError):
         raise ValueError("The pipeline checkpoint could not be read. Check user/memory/progress.json.") from None
     names = list(dict.fromkeys([*plan, *recorded]))
+    planned = set(plan)
     snapshot = snapshot or {}
     runs = _runs(snapshot, day, today)
     active_names = set().union(*(stages for run, stages in runs if run.get("running")))
@@ -266,12 +266,15 @@ def read_status(root, selected_day=None, snapshot=None, *, now=None, pid_alive=N
             attention = attention_for(error["message"])
         if quiet:
             attention = attention_for("", kind="no_recent_update")
-        stage = {"name": name, "status": raw_status, "attempts": source.get("attempts", 0),
+        in_plan = name in planned
+        stage = {"name": name, "in_plan": in_plan, "status": raw_status, "attempts": source.get("attempts", 0),
                  "at": source.get("at", ""), "detail": detail, "outputs": source.get("outputs", []),
                  "state": state, "running": state == "running", "queued": active and state != "running",
                  "attention": attention, "last_error": error, "missing_outputs": len(missing),
                  "run_ids": [run["id"] for run, resources in runs if run.get("running") and name in resources and run.get("id")],
-                 "retry": _recovery(day, [name] if state != "done" else [], source.get("run_options", entry.get("run_options")), active=active)}
+                 "retry": _recovery(day, [name] if in_plan and state != "done" else [],
+                                    source.get("run_options", entry.get("run_options")), active=active,
+                                    empty_reason="This step is complete." if in_plan else "This step is outside the saved plan.")}
         for key in ("started_at", "finished_at"):
             if key in source:
                 stage[key] = source[key]
@@ -306,14 +309,15 @@ def read_status(root, selected_day=None, snapshot=None, *, now=None, pid_alive=N
                                                             >= started - dt.timedelta(seconds=1))) for item in stages)
             if not stage_recorded_error:
                 errors.append(error)
-    counts = {key: sum(stage["state"] == state for stage in stages) for key, state in
+    current = [stage for stage in stages if stage["in_plan"]]
+    counts = {key: sum(stage["state"] == state for stage in current) for key, state in
               (("completed", "done"), ("running", "running"), ("pending", "pending"))}
-    active = bool(any(run.get("running") for run, _ in runs) or counts["running"])
-    summary = {"total": len(stages), **counts, "remaining": len(stages) - counts["completed"],
-               "attention": sum(stage["state"] in ("failed", "interrupted", "missing_output") for stage in stages),
-               "no_recent_update": sum(bool(stage["attention"] and stage["attention"]["kind"] == "no_recent_update") for stage in stages),
+    active = any(run.get("running") for run, _ in runs) or any(stage["running"] for stage in stages)
+    summary = {"total": len(current), **counts, "remaining": len(current) - counts["completed"],
+               "attention": sum(stage["state"] in ("failed", "interrupted", "missing_output") for stage in current),
+               "no_recent_update": sum(bool(stage["attention"] and stage["attention"]["kind"] == "no_recent_update") for stage in current),
                "active": active}
-    status = "done" if stages and counts["completed"] == len(stages) else "in progress" if active or any(stage["state"] != "pending" for stage in stages) else "not started"
+    status = "done" if current and counts["completed"] == len(current) else "in progress" if active or any(stage["state"] != "pending" for stage in current) else "not started"
     available = {today, day}
     for key in days:
         try:
@@ -325,6 +329,7 @@ def read_status(root, selected_day=None, snapshot=None, *, now=None, pid_alive=N
             "watch": [{"site": site, "url": lanes.watch_url(site)} for site in lanes.WATCH_PORTS],
             "stages": stages, "summary": summary,
             "latest_error": max(errors, key=lambda error: (_time(error.get("at")) or dt.datetime.min.replace(tzinfo=dt.timezone.utc))) if errors else None,
-            "resume": _recovery(day, [stage["name"] for stage in stages if stage["state"] != "done"],
+            "resume": _recovery(day, [stage["name"] for stage in current if stage["state"] != "done"],
                                 entry.get("run_options"), active=active,
-                                empty_reason="No workflow is recorded for this day." if not stages else "All recorded steps are complete.")}
+                                empty_reason="All planned steps are complete." if current else
+                                "The saved plan has no stages." if "plan" in entry else "No workflow is recorded for this day.")}

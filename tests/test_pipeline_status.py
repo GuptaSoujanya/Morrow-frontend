@@ -1,6 +1,7 @@
 """Flow recovery uses temporary checkpoints and synthetic process snapshots."""
 import datetime as dt
 import json
+import shlex
 from pathlib import Path
 import sys
 
@@ -10,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).parents[1]))
 sys.path.insert(0, str(Path(__file__).parents[2]))
 import commands
 import pipeline_status as flow
-from test_server import app, request
+from web.runner import resources_for
+from test_server import app, dashboard, request
 
 NOW = dt.datetime(2026, 10, 24, 12, 0, tzinfo=dt.timezone.utc)
 DAY = "2026-10-23"
@@ -51,11 +53,37 @@ def test_selected_date_is_ordered_read_only_and_resume_skips_completed(tmp_path)
                                "remaining": 2, "attention": 1, "no_recent_update": 0, "active": False}
     options = data["resume"]["options"]
     assert options == {"command": "continue", "date": DAY, "groups": ["brief:papers", "apply:naukri"],
-                       "dry_run": False, "cli": "kiro", "agents": 2, "bots": 1, "containers": False}
+                       "dry_run": False, "cli": "codex", "agents": 2, "bots": 1, "containers": False}
     command = commands.pipeline_command(options)
     assert command.argv.count("--only") == 2 and "learn" not in command.argv
     assert "--fresh" not in command.argv and "--redo" not in command.argv
     assert original.read_bytes() == before[0] and original.stat().st_mtime_ns == before[1]
+
+
+@pytest.mark.parametrize("plan", [["tracker", "learn"], ["learn"], []])
+def test_present_plan_bounds_resume_and_retry_without_erasing_history(tmp_path, plan):
+    path = checkpoint(tmp_path, {"plan": plan, "stages": {
+        "apply:naukri": {"status": "failed", "attempts": 2, "detail": "Historical failure"},
+        "learn": {"status": "done"}}})
+    before = path.read_bytes()
+    data = read(tmp_path)
+    old = next(stage for stage in data["stages"] if stage["name"] == "apply:naukri")
+    assert old["attempts"] == 2 and old["last_error"]["message"] == "Historical failure"
+    assert not old["retry"]["available"] and old["retry"]["options"] is None
+    if "tracker" in plan:
+        assert data["resume"]["options"]["groups"] == ["tracker"]
+    else:
+        assert not data["resume"]["available"] and data["resume"]["options"] is None
+    assert path.read_bytes() == before
+
+
+def test_read_replies_can_resume_as_an_exact_stage(tmp_path):
+    checkpoint(tmp_path, {"plan": ["read:replies"], "stages": {}})
+    options = read(tmp_path)["resume"]["options"]
+    assert options is not None
+    command = commands.pipeline_command(options)
+    assert command.argv[1:6] == ("-m", "pipeline", "continue", "--only", "read:replies")
+    assert {r for r in resources_for(command, "pipeline") if r.startswith("stage:")} == {"stage:read:replies"}
 
 
 @pytest.mark.parametrize("day", ["20261023", "2026-10-3", "2026-02-30", "../progress", "", "2026-W42-4", " 2026-10-23"])
@@ -81,6 +109,27 @@ def test_http_date_query_selects_the_checkpoint_and_rejects_empty_or_invalid_dat
     assert request(app, "GET", "/api/pipeline?date=")[0] == 400
     assert request(app, "GET", "/api/pipeline?date=2026-02-30")[0] == 400
     assert request(app, "GET", "/api/pipeline?date=20261023")[0] == 400
+
+
+def test_final_stage_recovery_previews_and_launches_only_unfinished_work(app, monkeypatch):
+    checkpoint(app[1].parent, {"stages": {"apply:careers": {"status": "failed"},
+                                          "diagnose": {"status": "done"}, "tracker": {"status": "pending"}}})
+    monkeypatch.setattr(dashboard.server, "ACTIONS", dashboard.server.ACTIONS.copy())
+    dashboard.register_actions()
+    monkeypatch.setattr(app[0].runner, "start", lambda command, action, day: "synthetic-run")
+
+    status, flow = request(app, "GET", f"/api/pipeline?date={DAY}")
+    assert status == 200
+    for stage in (flow["stages"][0], flow["stages"][2]):
+        assert stage["retry"]["options"]["groups"] == [stage["name"]]
+    payload = {"action": "pipeline", "options": flow["resume"]["options"]}
+    status, preview = request(app, "POST", "/api/preview", payload)
+    assert status == 200
+    tokens = shlex.split(preview["shown"])
+    assert tokens[tokens.index("-m"):] == ["-m", "pipeline", "continue", "--only", "apply:careers",
+                                         "--only", "tracker", "--cli", "codex", "--date", DAY]
+    status, launched = request(app, "POST", "/api/run", payload)
+    assert status == 200 and launched["id"] == "synthetic-run" and launched["shown"] == preview["shown"]
 
 
 @pytest.mark.parametrize("payload", [[], {"days": []}, {"days": {DAY: []}},
@@ -191,6 +240,7 @@ def test_last_error_survives_active_retry_and_success_resolution(tmp_path):
 @pytest.mark.parametrize("message,kind", [
     ("Site shows a captcha at sign-in", "human_check"), ("OTP required", "human_check"),
     ("Claude usage limit reached", "usage_limit"), ("kiro-cli authentication expired", "ai_auth"),
+    ("Codex CLI not installed", "ai_auth"),
     ("Site is signed out", "sign_in"), ("No such file: resume.pdf", "file"),
     ("Could not load settings: malformed YAML", "configuration"),
     ("Connection timed out", "connection"), ("exit 1", "failed"),
@@ -213,12 +263,14 @@ def test_legacy_errors_are_redacted_before_display(tmp_path, monkeypatch):
 
 def test_stage_retry_uses_its_saved_settings_without_overwriting_day_options(tmp_path):
     checkpoint(tmp_path, {"run_options": {"cli": "claude", "agents": 3, "bots": 2, "containers": False},
-                          "stages": {"learn": {"status": "failed", "run_options": {"cli": "kiro", "agents": 1, "bots": 2, "containers": True}}}})
+                          "stages": {"learn": {"status": "failed", "run_options": {"cli": "kiro", "agents": 1, "bots": 2, "containers": True, "dry_run": True}}}})
     data = read(tmp_path)
-    assert data["resume"]["options"]["cli"] == "claude"
+    assert data["resume"]["options"] == {"command": "continue", "date": DAY, "groups": ["learn"],
+                                         "dry_run": False, "cli": "codex", "agents": 3, "bots": 2, "containers": False}
     retry = data["stages"][0]["retry"]["options"]
-    assert retry["cli"] == "kiro" and retry["containers"] and "bots" not in retry
-    assert "--containers" in commands.pipeline_command(retry).argv
+    assert retry["cli"] == "codex" and "bots" not in retry
+    assert commands.pipeline_command(retry).argv[1:] == ("-m", "pipeline", "continue", "--only", "learn", "--dry-run", "--cli", "codex",
+                                                         "--agents", "1", "--containers", "--no-watch", "--date", DAY)
 
 
 @pytest.mark.parametrize("options", [
